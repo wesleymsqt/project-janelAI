@@ -473,6 +473,7 @@ function renderPainel() {
     else estado.encerradosAbertos[aba] = det.open;
     det.querySelector('.dica').textContent = det.open ? 'Recolher' : 'Mostrar';
   });
+  animarConteudoLista();
 }
 
 function renderTudo() {
@@ -585,6 +586,7 @@ function renderSites() {
     erro: 'Não deu para ler a aba “Sites monitorados” agora; mostrando os sites que aparecem nas planilhas.',
   }[estado.registro.estado];
   caixa.innerHTML = grupos + (nota ? `<p class="sites-nota">${nota}</p>` : '');
+  animarConteudoSites();
 }
 
 // ---------- formulário "Adicionar site" ----------
@@ -855,8 +857,165 @@ function ligarEventos() {
   });
 }
 
+// ---------- animações GSAP ----------
+let gsapNormalAtivo = false;
+let batchesGsap = [];
+let batchesCards = [];
+let batchesSites = [];
+
+function matarBatchesGsap() {
+  for (const batch of batchesGsap) {
+    for (const trigger of batch) trigger.kill();
+  }
+  batchesGsap = [];
+  batchesCards = [];
+  batchesSites = [];
+}
+
+function criarBatchGsap(seletor, onEnter, intervalo = 0.08, tipo = 'geral') {
+  if (!gsapNormalAtivo || !seletor) return;
+  const novos = ScrollTrigger.batch(seletor, {
+    interval: intervalo,
+    batchMax: 6,
+    once: true,
+    start: 'top 88%',
+    onEnter: (elements) => {
+      elements.forEach((element) => element.classList.add('gsap-reveal-ready'));
+      onEnter(elements);
+    },
+  });
+  batchesGsap.push(novos);
+  if (tipo === 'cards') batchesCards.push(novos);
+  if (tipo === 'sites') batchesSites.push(novos);
+}
+
+function matarBatches(lista) {
+  for (const batch of lista) {
+    for (const trigger of batch) trigger.kill();
+  }
+  for (const batch of lista) {
+    const indice = batchesGsap.indexOf(batch);
+    if (indice >= 0) batchesGsap.splice(indice, 1);
+  }
+}
+
+function animarConteudoLista() {
+  if (!gsapNormalAtivo) return;
+  requestAnimationFrame(() => {
+    matarBatches(batchesCards);
+    batchesCards = [];
+    criarBatchGsap('.cards > li .card:not(.card--sk)', (elements) => {
+      gsap.fromTo(elements, {
+        autoAlpha: 0,
+        y: 18,
+      }, {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.55,
+        stagger: 0.08,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity,visibility',
+        onComplete: () => elements.forEach((element) => element.classList.remove('gsap-reveal-ready')),
+      });
+    }, 0.08, 'cards');
+    criarBatchGsap('.grupo-titulo', (elements) => {
+      gsap.fromTo(elements, {
+        autoAlpha: 0,
+        y: 10,
+      }, {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.42,
+        stagger: 0.06,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity,visibility',
+        onComplete: () => elements.forEach((element) => element.classList.remove('gsap-reveal-ready')),
+      });
+    }, 0.08, 'cards');
+    ScrollTrigger.refresh();
+  });
+}
+
+function animarConteudoSites() {
+  if (!gsapNormalAtivo) return;
+  requestAnimationFrame(() => {
+    matarBatches(batchesSites);
+    batchesSites = [];
+    criarBatchGsap('.site-item', (elements) => {
+      gsap.fromTo(elements, {
+        autoAlpha: 0,
+        x: -12,
+      }, {
+        autoAlpha: 1,
+        x: 0,
+        duration: 0.48,
+        stagger: 0.06,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity,visibility',
+        onComplete: () => elements.forEach((element) => element.classList.remove('gsap-reveal-ready')),
+      });
+    }, 0.08, 'sites');
+    criarBatchGsap('.sites-cabeca', (elements) => {
+      gsap.fromTo(elements, {
+        autoAlpha: 0,
+        y: 14,
+      }, {
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.5,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity,visibility',
+        onComplete: () => elements.forEach((element) => element.classList.remove('gsap-reveal-ready')),
+      });
+    }, 0.08, 'sites');
+    ScrollTrigger.refresh();
+  });
+}
+
+function iniciarAnimacoesGsap() {
+  if (!window.gsap || !window.ScrollTrigger) return;
+
+  gsap.registerPlugin(ScrollTrigger);
+  gsap.defaults({ duration: 0.5, ease: 'power2.out' });
+
+  const mm = gsap.matchMedia();
+  mm.add('(prefers-reduced-motion: no-preference)', () => {
+    gsapNormalAtivo = true;
+
+    const entrada = gsap.timeline({
+      defaults: { duration: 0.62, ease: 'power3.out' },
+    });
+    entrada
+      .from('.linha-data', { autoAlpha: 0, y: -8 })
+      .from('.controles', { autoAlpha: 0, y: -8 }, '<0.08')
+      .from('.marca', { autoAlpha: 0, y: 20, scale: 0.985 }, '<0.12')
+      .from('.lema', { autoAlpha: 0, y: 10 }, '<0.12')
+      .from('.resumo', { autoAlpha: 0, y: 12 }, '<0.14')
+      .from('.abas', { autoAlpha: 0, y: 8 }, '<0.10');
+
+    animarConteudoLista();
+    animarConteudoSites();
+
+    return () => {
+      entrada.kill();
+      gsapNormalAtivo = false;
+      matarBatchesGsap();
+    };
+  });
+
+  mm.add('(prefers-reduced-motion: reduce)', () => {
+    gsapNormalAtivo = false;
+    matarBatchesGsap();
+  });
+
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(() => ScrollTrigger.refresh());
+  }
+}
+
 // ---------- início ----------
 ligarEventos();
 trocarAba(estado.aba);
 renderCabecalho();
+iniciarAnimacoesGsap();
 carregarTudo();

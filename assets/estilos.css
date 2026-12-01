@@ -571,6 +571,10 @@ input[type="search"]:focus-visible, select:focus-visible { outline-offset: 0; bo
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
 
+.gsap-reveal-ready {
+  will-change: transform, opacity;
+}
+
 /* ---------- Rodapé ---------- */
 
 .rodape { border-top: 1px solid var(--regra); padding: 18px 0 28px; font-size: .8125rem; color: var(--tinta-2); }
