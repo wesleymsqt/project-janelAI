@@ -1,5 +1,5 @@
-# Busca diária: visita os sites de dados/sites.csv, pede ao Claude que
-# liste os editais/vagas/concursos e grava o que mudou em dados/*.csv.
+# Busca diária: visita os sites de dados/sites.csv, pede à IA (Gemini,
+# plano gratuito) que liste os editais/vagas/concursos e grava o que mudou em dados/*.csv.
 name: Coletar editais
 
 on:
@@ -39,6 +39,8 @@ jobs:
 
       - name: Coletar
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # Opcional e pago: só é usado se GEMINI_API_KEY não existir.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           JANELAI_MODELO: ${{ vars.JANELAI_MODELO }}
           SITE: ${{ inputs.site }}

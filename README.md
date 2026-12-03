@@ -12,11 +12,11 @@ The name blends **janela** (Portuguese for *window*, as in *janela de inscriçã
 - **Dashboard** (`painel.html`): reads the monitoring data and shows only what matters: what is open, what closes soon and what is new since your last visit.
 
 No build step, no server, no database. The data lives in this repository as CSV files under `dados/`,
-and two GitHub Actions keep it fresh: a daily collection that asks Claude to read each monitored site,
+and two GitHub Actions keep it fresh: a daily collection that asks an AI model (Google Gemini, free tier) to read each monitored site,
 and an issue form that adds new sites. The site copy is in Brazilian Portuguese.
 
 ```
-dados/sites.csv ──► Action "Coletar editais" (daily, Claude) ──► dados/pos.csv · vagas.csv · concursos.csv ──► GitHub Pages
+dados/sites.csv ──► Action "Coletar editais" (daily, Gemini) ──► dados/pos.csv · vagas.csv · concursos.csv ──► GitHub Pages
       ▲                                                                                                         │
       └──── Action "Adicionar site" ◄── issue form ◄── "Adicionar site" button on the dashboard ◄────────────────┘
 ```
@@ -64,7 +64,7 @@ Social proof is real data, not testimonials: open calls right now, calls closing
 │   ├── paginas.json    page fingerprints (written by the collection, skips unchanged pages)
 │   └── exemplo-*.csv   sample data, used only if a "url" in config.js is empty
 ├── scripts/
-│   ├── coletar.mjs     daily collection with Claude
+│   ├── coletar.mjs     daily collection with AI (Gemini by default, Claude optional)
 │   ├── adicionar-site.mjs  turns an "Adicionar site" issue into a row in sites.csv
 │   ├── planilhas.mjs   CSV read/write shared by both scripts
 │   └── package.json
@@ -103,13 +103,17 @@ The data was migrated on 2026-12-03 from the Google Sheets "Monitor de editais d
 
 ## Setup (once)
 
-1. **Add the API key.** In the repository: **Settings → Secrets and variables → Actions → New repository secret**,
-   name `ANTHROPIC_API_KEY`, value = a key from the [Claude Console](https://console.anthropic.com/settings/keys).
+1. **Add a free Gemini key.** Create a key at [Google AI Studio](https://aistudio.google.com/apikey)
+   (free, no credit card; do **not** enable billing on that Google Cloud project, or it leaves the free tier).
+   Then in the repository: **Settings → Secrets and variables → Actions → New repository secret**,
+   name `GEMINI_API_KEY`, value = the key.
 2. **Let Actions write.** **Settings → Actions → General → Workflow permissions** → *Read and write permissions* → Save.
 3. **Create two labels** (**Issues → Labels → New label**): `novo-site` and `aprovado`.
    The issue form applies `novo-site`; `aprovado` is how you approve a site suggested by someone else.
 4. *(Optional)* **Choose the model.** Same screen as step 1, tab **Variables** → `JANELAI_MODELO`.
-   Default: `claude-opus-5-5`. See the cost note below.
+   Default: `gemini-flash-latest` (Google's alias for its current free Flash model). If the job log says
+   the model was not found (404) or has no free quota (`limit: 0`), set this to a model that
+   [AI Studio](https://aistudio.google.com/rate-limit) lists as free for your project.
 5. **Run it once by hand.** **Actions → Coletar editais → Run workflow**. When it finishes, the commit
    "dados: coleta de dd/mm/aaaa" shows up and GitHub Pages republishes the site in about a minute.
 
@@ -121,8 +125,8 @@ For each row of `sites.csv`, `scripts/coletar.mjs`:
 
 1. downloads the page and turns it into text, keeping link targets;
 2. skips the site if the page did not change since the last run (fingerprint in `dados/paginas.json`);
-3. sends the text to Claude with the rows already recorded for that site, asking for the calls/openings/exams
-   the page lists, as structured JSON;
+3. sends the text to the AI with the rows already recorded for that site, asking for the calls/openings/exams
+   the page lists, as structured JSON (one request per changed site, 8 seconds apart to respect the free per-minute limit);
 4. updates the status of rows it already has and appends new ones with today's date;
 5. commits `dados/` only if something changed.
 
@@ -130,11 +134,16 @@ Run it for a single site, or force a new reading of unchanged pages, from **Run 
 (fields *site* and *forcar*). Pages that need JavaScript to show their list, or that block bots,
 come back empty; the job log shows one line per site (`✓` updated, `=` unchanged, `✗` error).
 
-**Cost.** Claude Opus 5.5 costs $4 per million input tokens and $20 per million output tokens.
-A typical page is 10k–40k tokens, so the first full run over ~20 sites costs roughly $2–4;
-on later days most pages are unchanged and skipped, so a normal day is usually well under $1.
-For a cheaper setup, set `JANELAI_MODELO` to `claude-haiku-5-5` ($0.10 / $0.50 per million tokens),
-which is much cheaper but reads messy pages less reliably. Check usage in the Claude Console.
+**Cost: free.** The Gemini API free tier needs no billing. It has per-minute and per-day request limits
+(shown for your project at [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit)), and a run
+uses at most one request per site whose page changed, so ~20 sites fit comfortably. If the daily quota runs out,
+the job stops, keeps what it already collected, and starts from the skipped sites the next day.
+Keep in mind that on the free tier Google may use prompts and responses to improve its products; here they are
+only the text of public pages.
+
+**Optional: Claude (paid).** If you add an `ANTHROPIC_API_KEY` secret and *no* `GEMINI_API_KEY`, the job uses
+Claude instead (default model `claude-opus-5-5`, $4 / $20 per million input/output tokens, roughly $2–4 for a
+first full run). Run `npm install --prefix scripts` locally to use it outside Actions.
 
 ### "Adicionar site" (issue form)
 
@@ -159,8 +168,7 @@ and open `http://localhost:5173` (landing) or `http://localhost:5173/painel.html
 To try the collection on your machine (Node 20+):
 
 ```powershell
-npm install --prefix scripts
-$env:ANTHROPIC_API_KEY = "sk-ant-..."
+$env:GEMINI_API_KEY = "your-key"
 node scripts/coletar.mjs --site "IFCE" --simular   # shows what would change, writes nothing
 ```
 
