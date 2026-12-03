@@ -10,7 +10,7 @@
 
 const ABA = 'Sites monitorados';
 const CABECALHO = ['Adicionado em', 'Nome', 'Endereço', 'Tipo', 'Observação', 'Origem'];
-const TIPOS = { pos: 'Pós-graduação', vagas: 'Vagas e seleções' };
+const TIPOS = { pos: 'Pós-graduação', vagas: 'Vagas e seleções', concursos: 'Concursos' };
 const LIMITE_POR_DIA = 20; // proteção simples contra envio em massa
 const FUSO = 'America/Sao_Paulo';
 

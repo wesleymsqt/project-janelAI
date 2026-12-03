@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>janelAI · Editais e vagas abertas, com o prazo sempre à vista</title>
-  <meta name="description" content="O janelAI garimpa com IA editais de pós-graduação, bolsas, estágios e seleções todos os dias e mostra o que está aberto, o que vence logo e o que é novo desde a sua última visita.">
+  <meta name="description" content="O janelAI garimpa com IA editais de pós-graduação, bolsas, estágios, seleções e concursos todos os dias e mostra o que está aberto, o que vence logo e o que é novo desde a sua última visita.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f5ecdc" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0e1411" media="(prefers-color-scheme: dark)">
@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
   <meta property="og:title" content="janelAI · A janela de inscrição não fecha sem você ver">
-  <meta property="og:description" content="Editais de pós, bolsas, estágios e seleções garimpados com IA todos os dias, com o prazo sempre à vista.">
+  <meta property="og:description" content="Editais de pós, bolsas, estágios, seleções e concursos garimpados com IA todos os dias, com o prazo sempre à vista.">
   <meta property="og:image" content="assets/og-image.jpg">
   <meta name="twitter:card" content="summary_large_image">
 
@@ -54,6 +54,7 @@
     <symbol id="i-seta" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-externo" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></symbol>
     <symbol id="i-lua" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-abas" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 11h18M7 7V4h5v3M12 7V4h5v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
     <symbol id="i-area" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
@@ -76,9 +77,17 @@
       <a href="#fontes">Fontes</a>
     </nav>
     <div class="topo__acoes">
-      <button type="button" class="botao-icone" id="tema" aria-label="Alternar tema claro e escuro">
-        <svg aria-hidden="true"><use href="#i-lua" id="tema-icone"/></svg>
-      </button>
+      <div class="tema">
+        <button type="button" class="botao-icone" id="tema-botao" aria-expanded="false" aria-controls="tema-menu" aria-label="Tema: automático">
+          <svg aria-hidden="true"><use href="#i-auto" id="tema-icone"/></svg>
+        </button>
+        <fieldset class="tema-menu" id="tema-menu" hidden>
+          <legend>Tema</legend>
+          <label class="tema-opcao"><input type="radio" name="tema" value="auto"><span><svg aria-hidden="true"><use href="#i-auto"/></svg>Automático</span></label>
+          <label class="tema-opcao"><input type="radio" name="tema" value="claro"><span><svg aria-hidden="true"><use href="#i-sol"/></svg>Claro</span></label>
+          <label class="tema-opcao"><input type="radio" name="tema" value="escuro"><span><svg aria-hidden="true"><use href="#i-lua"/></svg>Escuro</span></label>
+        </fieldset>
+      </div>
       <a class="botao botao--pequeno" href="painel.html">Abrir o painel</a>
     </div>
   </header>
@@ -91,7 +100,7 @@
       <div class="hero__conteudo">
         <p class="selo-vivo" id="selo-vivo"><span class="ponto" aria-hidden="true"></span><span id="selo-vivo-texto">Lendo as planilhas de hoje…</span></p>
         <h1 id="hero-titulo">A janela de inscrição não fecha <em>sem você ver.</em></h1>
-        <p class="hero__lede">Editais de pós-graduação, bolsas, estágios e seleções, garimpados com IA todos os dias. O janelAI mostra o que está aberto, o que vence logo e o que é novo desde a sua última visita.</p>
+        <p class="hero__lede">Editais de pós-graduação, bolsas, estágios, seleções e concursos públicos, garimpados com IA todos os dias. O janelAI mostra o que está aberto, o que vence logo e o que é novo desde a sua última visita.</p>
         <div class="hero__ctas">
           <a class="botao" href="painel.html">Ver editais abertos <svg aria-hidden="true"><use href="#i-seta"/></svg></a>
           <a class="botao botao--fantasma" href="#como">Como funciona</a>
@@ -127,12 +136,12 @@
           <li class="passo" data-revelar>
             <span class="passo__num">01</span>
             <h3>A busca com IA visita os sites</h3>
-            <p>Todos os dias, uma tarefa automática lê as páginas de editais de universidades, institutos e agências de fomento, inclusive as que você sugerir.</p>
+            <p>Todos os dias, uma tarefa automática lê as páginas de editais de universidades, institutos, agências de fomento e bancas de concurso, inclusive as que você sugerir.</p>
           </li>
           <li class="passo" data-revelar>
             <span class="passo__num">02</span>
             <h3>Cada achado vira uma linha</h3>
-            <p>Data, instituição, título, situação e link entram em duas planilhas: uma de pós-graduação, outra de vagas e seleções. Nada se repete.</p>
+            <p>Data, instituição, título, situação e link entram nas planilhas de pós-graduação, de vagas e seleções e de concursos. Nada se repete.</p>
           </li>
           <li class="passo" data-revelar>
             <span class="passo__num">03</span>
@@ -154,8 +163,8 @@
         <ul class="recursos__grade">
           <li class="recurso" data-revelar>
             <svg aria-hidden="true"><use href="#i-abas"/></svg>
-            <h3>Quatro abas</h3>
-            <p>Doutorado, Mestrado, Pós/Especialização e Vagas, cada uma com os próprios filtros e a contagem do que está aberto.</p>
+            <h3>Cinco abas</h3>
+            <p>Doutorado, Mestrado, Pós/Especialização, Vagas e Concursos, cada uma com os próprios filtros e a contagem do que está aberto.</p>
           </li>
           <li class="recurso" data-revelar>
             <svg aria-hidden="true"><use href="#i-area"/></svg>
@@ -210,7 +219,7 @@
         <header class="secao__cabeca" data-revelar>
           <p class="sobretitulo">Fontes</p>
           <h2 id="fontes-titulo">Instituições que a busca visita.</h2>
-          <p class="secao__texto">Universidades, institutos federais e agências de fomento. Falta alguma? Ela entra na próxima busca.</p>
+          <p class="secao__texto">Universidades, institutos federais, agências de fomento e bancas de concurso. Falta alguma? Ela entra na próxima busca.</p>
         </header>
       </div>
       <div class="faixa" id="faixa" aria-hidden="true">

@@ -79,7 +79,12 @@ body {
 }
 img, svg { display: block; }
 a { color: inherit; }
-h1, h2, h3 { font-family: var(--serif); font-weight: 650; line-height: 1.08; letter-spacing: -.02em; margin: 0; font-variation-settings: "opsz" 144; }
+/* Fraunces: o eixo "opsz" acompanha o tamanho (font-optical-sizing), assim os
+   títulos pequenos usam o desenho de texto, mais aberto, e não o de cartaz. */
+h1, h2, h3 { font-family: var(--serif); font-weight: 650; margin: 0; font-optical-sizing: auto; }
+h1 { line-height: 1.06; letter-spacing: -.012em; }
+h2 { line-height: 1.14; letter-spacing: -.005em; }
+h3 { font-weight: 600; line-height: 1.25; letter-spacing: .005em; }
 em { font-style: italic; font-weight: 500; color: var(--verde); }
 p { margin: 0; }
 :focus-visible { outline: 3px solid var(--verde); outline-offset: 3px; border-radius: 6px; }
@@ -119,6 +124,31 @@ p { margin: 0; }
 .link-seta svg { width: 18px; height: 18px; transition: transform .2s; }
 .link-seta:hover svg { transform: translateX(3px); }
 
+/* ---------- Seletor de tema (mesmo componente do painel) ---------- */
+.tema { position: relative; }
+.tema-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
+  min-width: 190px; margin: 0; padding: 6px;
+  background: var(--fundo-2); border: 1px solid var(--regra-forte); border-radius: 12px;
+  box-shadow: var(--sombra);
+}
+.tema-menu[hidden] { display: none; }
+.tema-menu legend { float: left; width: 100%; padding: 6px 8px 4px; font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-2); }
+.tema-opcao { position: relative; display: flex; clear: both; }
+.tema-opcao input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.tema-opcao span {
+  flex: 1; display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: 0 10px;
+  border-radius: 8px; font-size: .9375rem; color: var(--tinta);
+}
+.tema-opcao span svg { width: 18px; height: 18px; color: var(--tinta-2); }
+.tema-opcao:hover span { background: var(--fundo-3); }
+.tema-opcao input:checked + span { background: var(--fundo-3); font-weight: 600; }
+.tema-opcao input:checked + span::after {
+  content: ""; margin-left: auto; width: 6px; height: 11px;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px);
+}
+.tema-opcao input:focus-visible + span { outline: 3px solid var(--verde); outline-offset: -3px; }
+
 /* ---------- Cabeçalho ---------- */
 .topo {
   position: fixed; inset: 0 0 auto; z-index: 50; height: var(--topo);
@@ -129,7 +159,7 @@ p { margin: 0; }
 .topo.rolou { background: rgba(var(--veu), .86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 1px 0 var(--regra); }
 .marca { display: inline-flex; align-items: center; gap: .45rem; text-decoration: none; color: var(--tinta); }
 .marca__simbolo { width: 30px; height: 30px; }
-.marca__nome { font: 650 1.5rem/1 var(--serif); letter-spacing: -.03em; }
+.marca__nome { font: 650 1.5rem/1 var(--serif); letter-spacing: -.015em; }
 .marca__nome i { font-weight: 500; color: var(--verde); }
 .nav { display: none; gap: 28px; }
 .nav a { font-size: .95rem; font-weight: 500; color: var(--tinta-2); text-decoration: none; padding: 8px 0; }

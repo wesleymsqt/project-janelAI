@@ -6,6 +6,7 @@
 import CONFIG from '../config.js';
 import { montarItens, ordenar, inicioDoDia, extrairSites, diasEntre } from './dados.js';
 import { criarCena } from './cena.js';
+import { ligarTema, temaEfetivo } from './tema.js';
 
 const { gsap, ScrollTrigger, Lenis } = window;
 const movimentoReduzido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -20,36 +21,19 @@ const ouvir = (alvo, tipo, fn, opts) => {
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/* ---------- Tema (compartilhado com o painel) ---------- */
-const escuroSistema = window.matchMedia('(prefers-color-scheme: dark)');
-const temaAtual = () => document.documentElement.dataset.tema || (escuroSistema.matches ? 'escuro' : 'claro');
-function mostrarTema() {
-  const t = temaAtual();
-  $('#tema-icone').setAttribute('href', t === 'escuro' ? '#i-sol' : '#i-lua');
-  $('#tema').setAttribute('aria-label', t === 'escuro' ? 'Usar tema claro' : 'Usar tema escuro');
-  cena?.tema(t);
-  precisaRender = true;
-}
-ouvir($('#tema'), 'click', () => {
-  const novo = temaAtual() === 'escuro' ? 'claro' : 'escuro';
-  document.documentElement.dataset.tema = novo;
-  try { localStorage.setItem('janela:tema', novo); } catch { /* modo privado */ }
-  mostrarTema();
-});
-ouvir(escuroSistema, 'change', () => { if (!document.documentElement.dataset.tema) mostrarTema(); });
-
 /* ---------- Cena 3D ---------- */
 let cena = null;
 let precisaRender = true;
 const canvas = $('#cena');
 try {
-  cena = criarCena(canvas, { leve: mobile || fraco, movimentoReduzido, tema: temaAtual() });
+  cena = criarCena(canvas, { leve: mobile || fraco, movimentoReduzido, tema: temaEfetivo() });
 } catch (err) {
   console.warn('WebGL indisponível, usando fundo estático.', err);
   document.documentElement.classList.add('sem-webgl');
   canvas.remove();
 }
-mostrarTema();
+// Mesmo seletor de tema do painel; a cena 3D troca de cores junto.
+ligarTema({ corVar: '--fundo', aoMudar: (t) => { cena?.tema(t); precisaRender = true; } });
 
 /* ---------- Lenis + ScrollTrigger (um único loop: o ticker do GSAP) ---------- */
 gsap.registerPlugin(ScrollTrigger);
@@ -254,8 +238,10 @@ function mostrarFontes(nomes) {
 }
 
 async function carregarDados() {
-  const resultados = await Promise.allSettled(['pos', 'vagas'].map(lerFonte));
-  const ok = resultados.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  const resultados = await Promise.allSettled(Object.keys(CONFIG.fontes).map(lerFonte));
+  let ok = resultados.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  // Uma fonte ainda sem link (ex.: Concursos) não entra nos números reais das outras.
+  if (ok.some((r) => !r.exemplo)) ok = ok.filter((r) => !r.exemplo);
   const selo = $('#selo-vivo-texto');
   $('#numeros').removeAttribute('aria-busy');
 

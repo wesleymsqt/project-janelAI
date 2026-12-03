@@ -17,6 +17,13 @@ export default {
       url: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTqEmrQmC-9eK_uUlp0ImjVpmlRhYwHfne-UjQE7lnJ3f2JK2hzXqHK_SFsRWnpvdPGRc61s4uINi6u/pub?gid=1759819961&single=true&output=csv',
       exemplo: 'dados/exemplo-vagas.csv',
     },
+    concursos: {
+      // Aba "Concursos" (planilha "Monitor de vagas e seleções"). Enquanto o link
+      // estiver vazio, a aba Concursos mostra dados de exemplo. Para esconder a aba,
+      // apague este bloco inteiro.
+      url: '',
+      exemplo: 'dados/exemplo-concursos.csv',
+    },
   },
 
   // Prazos que vencem em até X dias recebem destaque vermelho.

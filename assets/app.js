@@ -3,21 +3,26 @@
 // ============================================================
 import CONFIG from '../config.js';
 import { montarItens, ordenar, normalizar, inicioDoDia, prepararAreas, extrairSites } from './dados.js';
+import { ligarTema } from './tema.js';
 
 const DIAS_URGENTE = CONFIG.diasUrgente ?? 3;
 const DIAS_BREVE = CONFIG.diasEmBreve ?? 7;
 const AREAS = prepararAreas(CONFIG.areas);
 const NOME_AREA = Object.fromEntries(AREAS.map((a) => [a.id, a.nome]));
 // Duas planilhas (fontes) alimentam quatro abas.
-const FONTES = ['pos', 'vagas'];
-const NOME_FONTE = { pos: 'os editais de pós-graduação', vagas: 'as vagas e seleções' };
+// Fontes sem url e sem exemplo no config.js ficam de fora (a aba some).
+const FONTES = ['pos', 'vagas', 'concursos'].filter((f) => CONFIG.fontes[f]);
+const NOME_FONTE = { pos: 'os editais de pós-graduação', vagas: 'as vagas e seleções', concursos: 'os concursos públicos' };
 const ABAS = {
   doutorado: { fonte: 'pos', nome: 'Doutorado', filtro: (it) => it.niveis.includes('doutorado'), abertos: 'Inscrições abertas', vazio: 'Nenhum edital de doutorado na planilha por enquanto.' },
   mestrado: { fonte: 'pos', nome: 'Mestrado', filtro: (it) => it.niveis.includes('mestrado'), abertos: 'Inscrições abertas', vazio: 'Nenhum edital de mestrado na planilha por enquanto.' },
   especializacao: { fonte: 'pos', nome: 'Pós/Especialização', filtro: (it) => it.niveis.includes('especializacao'), abertos: 'Inscrições abertas', vazio: 'Nenhum edital de especialização na planilha por enquanto.' },
   vagas: { fonte: 'vagas', nome: 'Vagas', filtro: () => true, abertos: 'Abertas', vazio: 'Nenhuma vaga ou seleção na planilha por enquanto.' },
+  concursos: { fonte: 'concursos', nome: 'Concursos', filtro: () => true, abertos: 'Inscrições abertas', vazio: 'Nenhum concurso na planilha por enquanto.' },
 };
+for (const a of Object.keys(ABAS)) if (!FONTES.includes(ABAS[a].fonte)) delete ABAS[a];
 const LISTA_ABAS = Object.keys(ABAS);
+document.querySelectorAll('[role="tab"][data-aba]').forEach((b) => { if (!ABAS[b.dataset.aba]) b.remove(); });
 const ehPos = (aba) => ABAS[aba].fonte === 'pos';
 
 const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -156,7 +161,13 @@ function renderCabecalho() {
   else if (fs.some((f) => f.cache)) at.textContent = 'Mostrando dados salvos';
   else if (fs.some((f) => f.estado === 'erro')) at.textContent = `Uma das planilhas não carregou · ${fmtHora.format(estado.atualizadoEm || new Date())}`;
   else at.textContent = `Atualizado às ${fmtHora.format(estado.atualizadoEm || new Date())}`;
-  $('#aviso-exemplo').hidden = !fs.some((f) => f.exemplo);
+  const ROTULO_FONTE = { pos: 'pós-graduação', vagas: 'vagas e seleções', concursos: 'concursos' };
+  const exemplos = FONTES.filter((f) => estado.fontes[f].exemplo).map((f) => ROTULO_FONTE[f]);
+  const aviso = $('#aviso-exemplo');
+  aviso.hidden = !exemplos.length;
+  if (exemplos.length) {
+    aviso.innerHTML = `<strong>Dados de exemplo em ${esc(exemplos.join(', ').replace(/, ([^,]*)$/, ' e $1'))}.</strong> Cole o link CSV da planilha no arquivo <code>config.js</code> para ver os dados de verdade.`;
+  }
 }
 
 function renderResumo() {
@@ -164,9 +175,10 @@ function renderResumo() {
   if (!prontas.length && FONTES.some((f) => estado.fontes[f].estado === 'carregando')) return;
 
   const conta = (fn) => Object.fromEntries(FONTES.map((f) => [f, estado.fontes[f].itens.filter(fn).length]));
-  const soma = (o) => o.pos + o.vagas;
+  const soma = (o) => FONTES.reduce((t, f) => t + o[f], 0);
   const ok = (a) => estado.fontes[a].estado === 'ok';
-  const detalhar = (o) => `${ok('pos') ? o.pos : '—'} pós · ${ok('vagas') ? o.vagas : '—'} vagas`;
+  const ROTULO = { pos: 'pós', vagas: 'vagas', concursos: 'concursos' };
+  const detalhar = (o) => FONTES.map((f) => `${ok(f) ? o[f] : '—'} ${ROTULO[f]}`).join(' · ');
 
   const abertos = conta((it) => it.status === 'aberto');
   const semana = conta((it) => venceEmBreve(it, DIAS_BREVE));
@@ -485,7 +497,8 @@ function renderTudo() {
 
 // ---------- sites monitorados ----------
 const SCRIPT_URL = (CONFIG.scriptUrl || '').trim();
-const NOME_TIPO = { pos: 'Pós-graduação', vagas: 'Vagas e seleções' };
+const NOME_TIPO = { pos: 'Pós-graduação', vagas: 'Vagas e seleções', concursos: 'Concursos públicos' };
+const tipoDe = (txt) => (/concurso/i.test(txt) ? 'concursos' : /vaga/i.test(txt) ? 'vagas' : 'pos');
 const urlChave = (u) => String(u || '').trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '');
 const dominio = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
@@ -524,7 +537,7 @@ function montarListaSites() {
       lista.push({
         nome: r.nome || dominio(r.url),
         url: r.url || v?.url || '',
-        tipo: /vaga/i.test(r.tipo) ? 'vagas' : 'pos',
+        tipo: tipoDe(r.tipo),
         seu: /formul/i.test(r.origem || ''),
         obs: r.obs || '',
         ultima: v?.ultima || null,
@@ -546,7 +559,7 @@ function itemSite(s) {
   const meta = [];
   if (s.url) meta.push(`<span class="dominio">${esc(dominio(s.url))}</span>`);
   if (s.itens !== null) {
-    const rotulo = s.tipo === 'vagas' ? ['vaga ou seleção', 'vagas ou seleções'] : ['edital', 'editais'];
+    const rotulo = s.tipo === 'vagas' ? ['vaga ou seleção', 'vagas ou seleções'] : s.tipo === 'concursos' ? ['concurso', 'concursos'] : ['edital', 'editais'];
     meta.push(s.itens ? plural(s.itens, ...rotulo) : `nenhum ${rotulo[0].split(' ')[0]} ainda`);
   }
   if (s.ultima) meta.push(`visto em ${fmtCurta.format(s.ultima)}`);
@@ -576,7 +589,7 @@ function renderSites() {
     return;
   }
 
-  const grupos = ['pos', 'vagas'].map((t) => {
+  const grupos = ['pos', 'vagas', 'concursos'].map((t) => {
     const doTipo = lista.filter((s) => s.tipo === t);
     return doTipo.length ? `<div class="sites-grupo"><h3>${NOME_TIPO[t]} · ${doTipo.length}</h3><ul>${doTipo.map(itemSite).join('')}</ul></div>` : '';
   }).join('');
@@ -720,52 +733,6 @@ function compartilharItem(id) {
   compartilhar({ titulo: it.titulo, texto: `${it.titulo} (${it.instituicao})${prazo}`, url: it.link, rotulo: 'Link do edital' });
 }
 
-// ---------- tema ----------
-const TEMAS = {
-  auto: { icone: 'auto', nome: 'automático' },
-  claro: { icone: 'sol', nome: 'claro' },
-  escuro: { icone: 'lua', nome: 'escuro' },
-};
-const corMeta = [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => [m, m.content]);
-
-function aplicarTema(tema, salvar = true) {
-  if (!TEMAS[tema]) tema = 'auto';
-  const raiz = document.documentElement;
-  if (tema === 'auto') delete raiz.dataset.tema; else raiz.dataset.tema = tema;
-  if (salvar) armazem.gravar('localStorage', 'janela:tema', tema);
-  // Barra do navegador no celular acompanha o tema escolhido.
-  for (const [m, original] of corMeta) {
-    m.content = tema === 'auto' ? original : getComputedStyle(raiz).getPropertyValue('--papel').trim();
-  }
-  $('#tema-icone').setAttribute('href', `#i-${TEMAS[tema].icone}`);
-  $('#tema-botao').setAttribute('aria-label', `Tema: ${TEMAS[tema].nome}. Mudar tema`);
-  for (const r of document.querySelectorAll('input[name="tema"]')) r.checked = r.value === tema;
-}
-
-function ligarTema() {
-  const botao = $('#tema-botao');
-  const menu = $('#tema-menu');
-  const abrir = (sim) => {
-    menu.hidden = !sim;
-    botao.setAttribute('aria-expanded', String(sim));
-    if (sim) menu.querySelector('input:checked')?.focus();
-  };
-  botao.addEventListener('click', () => abrir(menu.hidden));
-  menu.addEventListener('change', (e) => aplicarTema(e.target.value));
-  // Clique com mouse/toque escolhe e fecha; setas do teclado só trocam.
-  menu.addEventListener('pointerup', (e) => {
-    if (e.target.closest('.tema-opcao')) setTimeout(() => { abrir(false); botao.focus(); }, 120);
-  });
-  menu.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); abrir(false); botao.focus(); }
-  });
-  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.tema')) abrir(false); });
-  menu.addEventListener('focusout', (e) => {
-    if (!e.relatedTarget || !e.relatedTarget.closest('.tema')) abrir(false);
-  });
-  aplicarTema(armazem.ler('localStorage', 'janela:tema') || 'auto', false);
-}
-
 // ---------- eventos ----------
 function ligarEventos() {
   const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -814,11 +781,11 @@ function ligarEventos() {
   $('#recarregar').addEventListener('click', carregarTudo);
   $('#compartilhar-site').addEventListener('click', () => compartilhar({
     titulo: 'janelAI',
-    texto: 'janelAI: editais de pós-graduação e vagas abertas, com o prazo sempre à vista.',
+    texto: 'janelAI: editais de pós-graduação, vagas e concursos abertos, com o prazo sempre à vista.',
     url: location.origin + location.pathname,
     rotulo: 'Link do janelAI',
   }));
-  ligarTema();
+  ligarTema({ corVar: '--papel' });
   ligarFormularioSite();
 
   // "Mais filtros" (só aparece no celular)

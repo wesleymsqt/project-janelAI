@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Painel · janelAI</title>
-  <meta name="description" content="janelAI: editais de pós-graduação, bolsas, estágios e seleções encontrados com ajuda de IA, com o prazo sempre à vista.">
+  <meta name="description" content="janelAI: editais de pós-graduação, bolsas, estágios, seleções e concursos encontrados com ajuda de IA, com o prazo sempre à vista.">
   <meta property="og:title" content="janelAI">
   <meta property="og:description" content="Editais e vagas abertas, com o prazo sempre à vista.">
   <meta name="color-scheme" content="light dark">
@@ -89,7 +89,7 @@
         </svg>
         <span class="marca-texto" aria-hidden="true">janel<span class="marca-ai">AI</span></span>
       </a></h1>
-      <p class="lema">Editais de pós-graduação, bolsas, estágios e seleções, garimpados com IA e com o prazo sempre à vista.</p>
+      <p class="lema">Editais de pós-graduação, bolsas, estágios, seleções e concursos, garimpados com IA e com o prazo sempre à vista.</p>
     </div>
   </header>
 
@@ -132,6 +132,9 @@
       </button>
       <button type="button" role="tab" id="aba-vagas" data-aba="vagas" aria-controls="painel" aria-selected="false" tabindex="-1">
         Vagas <span class="aba-contagem" id="cont-vagas"></span>
+      </button>
+      <button type="button" role="tab" id="aba-concursos" data-aba="concursos" aria-controls="painel" aria-selected="false" tabindex="-1">
+        Concursos <span class="aba-contagem" id="cont-concursos"></span>
       </button>
     </div>
 
@@ -229,6 +232,7 @@
         <div class="chips chips--form">
           <label class="chip"><input type="radio" name="tipo" value="pos" checked><span>Pós-graduação</span></label>
           <label class="chip"><input type="radio" name="tipo" value="vagas"><span>Vagas e seleções</span></label>
+          <label class="chip"><input type="radio" name="tipo" value="concursos"><span>Concursos</span></label>
         </div>
       </fieldset>
       <div class="campo">

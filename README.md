@@ -1,6 +1,6 @@
 <p><img src="assets/logo/logo-horizontal.svg" alt="janelAI" width="300"></p>
 
-> Graduate program calls, scholarships, internships and selection processes, gathered daily with AI, with the deadline always in sight.
+> Graduate program calls, scholarships, internships, selection processes and public-service exams (concursos), gathered daily with AI, with the deadline always in sight.
 
 **Live site:** https://wesleymsqt.github.io/project-janelAI/
 
@@ -9,7 +9,7 @@
 The name blends **janela** (Portuguese for *window*, as in *janela de inscrição*, the window of time in which you can still apply) with **AI**, the AI-assisted search that fills the spreadsheets every day. The project has two pages:
 
 - **Landing page** (`index.html`): an interactive 3D hero built with Three.js, scroll-driven animations with GSAP ScrollTrigger and Lenis, and live numbers read from the same spreadsheets as the dashboard.
-- **Dashboard** (`painel.html`): reads the two monitoring spreadsheets and shows only what matters: what is open, what closes soon and what is new since your last visit.
+- **Dashboard** (`painel.html`): reads the monitoring spreadsheets and shows only what matters: what is open, what closes soon and what is new since your last visit.
 
 No build step, no backend. The site copy is in Brazilian Portuguese.
 
@@ -54,7 +54,8 @@ Social proof is real data, not testimonials: open calls right now, calls closing
 │   ├── cena.js         Three.js hero scene
 │   ├── landing.js      landing: Lenis + GSAP, live numbers
 │   ├── landing.css     landing styles
-│   ├── app.js          dashboard UI: tabs, filters, cards, summary, theme, sharing
+│   ├── app.js          dashboard UI: tabs, filters, cards, summary, sharing
+│   ├── tema.js         theme picker (Auto/Light/Dark) shared by both pages
 │   ├── dados.js        CSV parsing and "Situação" column interpretation (shared)
 │   ├── estilos.css     dashboard styles (light/dark, mobile-first)
 │   ├── logo/           symbol and horizontal logo (light and dark backgrounds)
@@ -62,8 +63,23 @@ Social proof is real data, not testimonials: open calls right now, calls closing
 │   └── preview-*.jpg   screenshots
 └── dados/
     ├── exemplo-pos.csv     used while config.js has no links
-    └── exemplo-vagas.csv
+    ├── exemplo-vagas.csv
+    └── exemplo-concursos.csv
 ```
+
+## Concursos tab
+
+The **Concursos** tab reads its own CSV, with the same columns as the others
+(Data encontrada | Site | Título | Situação / detalhe | Link). Suggested setup:
+
+1. In the **Monitor de vagas e seleções** spreadsheet, add a tab named **Concursos** with that header.
+2. Publish that tab as CSV (step 1 below) and paste the link into `fontes.concursos.url` in `config.js`.
+3. Add the exam boards you want to follow to **Sites monitorados** with Tipo **Concursos**
+   (or use the "Adicionar site" form, which now has that option), and update the automated
+   task instruction (section 3).
+
+While `fontes.concursos.url` is empty the tab shows sample data with a notice, and the landing page
+leaves it out of the live numbers. To hide the tab entirely, delete the `concursos` block from `config.js`.
 
 ## 1. Publish the spreadsheets as CSV
 
@@ -71,7 +87,7 @@ Do this for each spreadsheet:
 
 1. Open the spreadsheet in Google Sheets.
 2. **File → Share → Publish to web**.
-3. Under "Link", pick **the right tab** ("Editais de pós" or "Vagas e seleções"), not "Entire document".
+3. Under "Link", pick **the right tab** ("Editais de pós", "Vagas e seleções" or "Concursos"), not "Entire document".
 4. As the format, choose **Comma-separated values (.csv)**.
 5. Click **Publish** and copy the link. It ends with `output=csv`.
 
@@ -83,6 +99,7 @@ Open `config.js` and paste each link into its `url` field:
 fontes: {
   pos:   { url: 'https://docs.google.com/spreadsheets/d/e/…/pub?gid=0&single=true&output=csv', … },
   vagas: { url: 'https://docs.google.com/spreadsheets/d/e/…/pub?gid=123&single=true&output=csv', … },
+  concursos: { url: 'https://docs.google.com/spreadsheets/d/e/…/pub?gid=456&single=true&output=csv', … },
 },
 ```
 
@@ -113,6 +130,9 @@ To make that work, deploy the script once:
 4. Authorize access to the spreadsheet when Google asks, and copy the **Web app URL** (ends with `/exec`).
 5. Paste it into `scriptUrl` in `config.js` and commit.
 
+> Updating the script later (e.g. the new "Concursos" type): paste the new `Codigo.gs`, then
+> **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**. The `/exec` URL stays the same.
+
 Without `scriptUrl`, the section still appears, built from the sites found in the spreadsheets,
 but the form is disabled.
 
@@ -131,6 +151,8 @@ Antes de buscar, leia a aba "Sites monitorados" da planilha "Monitor de editais 
 Visite todos os endereços da coluna "Endereço", inclusive os que foram adicionados depois.
 - Tipo "Pós-graduação": registre na aba "Editais de pós" da planilha "Monitor de editais de pós-graduação".
 - Tipo "Vagas e seleções": registre na aba "Vagas e seleções" da planilha "Monitor de vagas e seleções".
+- Tipo "Concursos": registre na aba "Concursos" da planilha "Monitor de vagas e seleções"
+  (concursos públicos e seleções públicas com prova: editais abertos, previstos e em andamento).
 Use o valor da coluna "Nome" na coluna "Site". Se houver "Observação", siga-a como filtro
 (ex.: "só mestrado em computação"). Para um site sem nenhuma linha ainda, registre tudo o que
 estiver aberto e depois grave a linha de corte, como já faz com os outros.
@@ -155,6 +177,7 @@ and open `http://localhost:5173` (landing) or `http://localhost:5173/painel.html
 | **Mestrado** (Master's) | graduate spreadsheet | title contains "mestrado" (includes professional master's) |
 | **Pós/Especialização** | graduate spreadsheet | everything else: specialization, MBA, residency… |
 | **Vagas** (Openings) | openings spreadsheet | everything: internships, scholarships, selections |
+| **Concursos** (Public exams) | "Concursos" tab | everything: public-service exams and public selections |
 
 A title like "Mestrado e Doutorado em X" shows up in both tabs. Each tab keeps its own
 filters, and the number next to its name is the count of open applications.
