@@ -1,7 +1,7 @@
 /* =========================================================
    janelAI · landing
    Three.js (cena) + GSAP/ScrollTrigger (timelines) + Lenis (scroll)
-   e os números ao vivo, lidos das mesmas planilhas do painel.
+   e os números ao vivo, lidos dos mesmos arquivos do painel.
    ========================================================= */
 import CONFIG from '../config.js';
 import { montarItens, ordenar, inicioDoDia, extrairSites, diasEntre } from './dados.js';
@@ -149,7 +149,7 @@ if (!movimentoReduzido) {
 }
 
 /* =========================================================
-   Dados ao vivo (as mesmas planilhas e o mesmo cache do painel)
+   Dados ao vivo (os mesmos arquivos e o mesmo cache do painel)
    ========================================================= */
 const hoje = inicioDoDia();
 
@@ -203,7 +203,7 @@ function mostrarPrazos(itens) {
     .slice(0, 3);
   lista.removeAttribute('aria-busy');
   if (!proximos.length) {
-    lista.innerHTML = '<li class="prazos__vazio">Nenhum prazo com data nas planilhas agora. Veja tudo o que está aberto no painel.</li>';
+    lista.innerHTML = '<li class="prazos__vazio">Nenhum prazo com data nos dados agora. Veja tudo o que está aberto no painel.</li>';
     return;
   }
   const urgente = CONFIG.diasUrgente ?? 3;
@@ -247,7 +247,7 @@ async function carregarDados() {
 
   if (!ok.length) {
     selo.textContent = 'Editais e vagas atualizados todos os dias';
-    $('#numeros-nota').textContent = 'Não foi possível ler as planilhas agora. Os números aparecem no painel quando a conexão voltar.';
+    $('#numeros-nota').textContent = 'Não foi possível ler os dados agora. Os números aparecem no painel quando a conexão voltar.';
     mostrarPrazos([]);
     mostrarFontes([]);
     return;
@@ -277,10 +277,10 @@ async function carregarDados() {
   const exemplo = ok.some((r) => r.exemplo);
   const cache = ok.some((r) => r.cache);
   $('#numeros-nota').textContent = exemplo
-    ? 'Dados de exemplo: cole os links das planilhas em config.js para ver os números reais.'
+    ? 'Dados de exemplo: preencha o url das fontes em config.js para ver os números reais.'
     : cache
-      ? 'Sem conexão com as planilhas agora: números da última leitura salva neste navegador.'
-      : 'Números lidos agora das planilhas de monitoramento.';
+      ? 'Sem conexão agora: números da última leitura salva neste navegador.'
+      : 'Números lidos agora dos dados de monitoramento.';
 
   mostrarPrazos(itens);
   mostrarFontes(instituicoes.slice(0, 28));

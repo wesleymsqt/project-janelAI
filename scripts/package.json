@@ -1,0 +1,14 @@
+{
+  "name": "janelai-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Daily collection and site registration for janelAI (run by GitHub Actions).",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "coletar": "node coletar.mjs",
+    "simular": "node coletar.mjs --simular"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  }
+}

@@ -1,0 +1,66 @@
+# Busca diária: visita os sites de dados/sites.csv, pede ao Claude que
+# liste os editais/vagas/concursos e grava o que mudou em dados/*.csv.
+name: Coletar editais
+
+on:
+  schedule:
+    - cron: '0 9 * * *' # 06:00 em Brasília
+  workflow_dispatch:
+    inputs:
+      site:
+        description: 'Só este site (nome exato da coluna "Nome"). Vazio = todos.'
+        required: false
+        default: ''
+      forcar:
+        description: 'Chamar a IA mesmo se a página não mudou'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dados
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependências
+        run: npm install --prefix scripts --no-audit --no-fund
+
+      - name: Coletar
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          JANELAI_MODELO: ${{ vars.JANELAI_MODELO }}
+          SITE: ${{ inputs.site }}
+          FORCAR: ${{ inputs.forcar }}
+        run: |
+          args=()
+          if [ -n "$SITE" ]; then args+=(--site "$SITE"); fi
+          if [ "$FORCAR" = "true" ]; then args+=(--forcar); fi
+          node scripts/coletar.mjs "${args[@]}"
+
+      - name: Gravar no repositório
+        run: |
+          git add dados/
+          if git diff --cached --quiet; then
+            echo "Nada mudou."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "dados: coleta de $(TZ=America/Sao_Paulo date +%d/%m/%Y)"
+          for i in 1 2 3; do
+            git pull --rebase --quiet && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1

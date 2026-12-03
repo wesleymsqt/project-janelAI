@@ -1,5 +1,5 @@
 // ============================================================
-//  janelAI: leitura e interpretação das planilhas (sem DOM)
+//  janelAI: leitura e interpretação dos CSVs de dados (sem DOM)
 // ============================================================
 
 /** Remove acentos e baixa a caixa, para comparar textos. */

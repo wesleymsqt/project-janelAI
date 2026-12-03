@@ -2,27 +2,25 @@
 //  janelAI: interface
 // ============================================================
 import CONFIG from '../config.js';
-import { montarItens, ordenar, normalizar, inicioDoDia, prepararAreas, extrairSites } from './dados.js';
+import { montarItens, ordenar, normalizar, inicioDoDia, prepararAreas, extrairSites, lerCSV } from './dados.js';
 import { ligarTema } from './tema.js';
 
 const DIAS_URGENTE = CONFIG.diasUrgente ?? 3;
 const DIAS_BREVE = CONFIG.diasEmBreve ?? 7;
 const AREAS = prepararAreas(CONFIG.areas);
 const NOME_AREA = Object.fromEntries(AREAS.map((a) => [a.id, a.nome]));
-// Duas planilhas (fontes) alimentam quatro abas.
-// Fontes sem url e sem exemplo no config.js ficam de fora (a aba some).
-const FONTES = ['pos', 'vagas', 'concursos'].filter((f) => CONFIG.fontes[f]);
+// Três arquivos (fontes) em /dados alimentam as cinco abas. As abas
+// aparecem sempre; uma fonte faltando no config.js vira aviso de erro.
+const FONTES = ['pos', 'vagas', 'concursos'];
 const NOME_FONTE = { pos: 'os editais de pós-graduação', vagas: 'as vagas e seleções', concursos: 'os concursos públicos' };
 const ABAS = {
-  doutorado: { fonte: 'pos', nome: 'Doutorado', filtro: (it) => it.niveis.includes('doutorado'), abertos: 'Inscrições abertas', vazio: 'Nenhum edital de doutorado na planilha por enquanto.' },
-  mestrado: { fonte: 'pos', nome: 'Mestrado', filtro: (it) => it.niveis.includes('mestrado'), abertos: 'Inscrições abertas', vazio: 'Nenhum edital de mestrado na planilha por enquanto.' },
-  especializacao: { fonte: 'pos', nome: 'Pós/Especialização', filtro: (it) => it.niveis.includes('especializacao'), abertos: 'Inscrições abertas', vazio: 'Nenhum edital de especialização na planilha por enquanto.' },
-  vagas: { fonte: 'vagas', nome: 'Vagas', filtro: () => true, abertos: 'Abertas', vazio: 'Nenhuma vaga ou seleção na planilha por enquanto.' },
-  concursos: { fonte: 'concursos', nome: 'Concursos', filtro: () => true, abertos: 'Inscrições abertas', vazio: 'Nenhum concurso na planilha por enquanto.' },
+  doutorado: { fonte: 'pos', nome: 'Doutorado', filtro: (it) => it.niveis.includes('doutorado'), abertos: 'Inscrições abertas', vazio: 'Nenhum edital de doutorado por enquanto.' },
+  mestrado: { fonte: 'pos', nome: 'Mestrado', filtro: (it) => it.niveis.includes('mestrado'), abertos: 'Inscrições abertas', vazio: 'Nenhum edital de mestrado por enquanto.' },
+  especializacao: { fonte: 'pos', nome: 'Pós/Especialização', filtro: (it) => it.niveis.includes('especializacao'), abertos: 'Inscrições abertas', vazio: 'Nenhum edital de especialização por enquanto.' },
+  vagas: { fonte: 'vagas', nome: 'Vagas', filtro: () => true, abertos: 'Abertas', vazio: 'Nenhuma vaga ou seleção por enquanto.' },
+  concursos: { fonte: 'concursos', nome: 'Concursos', filtro: () => true, abertos: 'Inscrições abertas', vazio: 'Nenhum concurso aberto encontrado ainda. A busca diária visita os sites de concursos todo dia às 6h.' },
 };
-for (const a of Object.keys(ABAS)) if (!FONTES.includes(ABAS[a].fonte)) delete ABAS[a];
 const LISTA_ABAS = Object.keys(ABAS);
-document.querySelectorAll('[role="tab"][data-aba]').forEach((b) => { if (!ABAS[b.dataset.aba]) b.remove(); });
 const ehPos = (aba) => ABAS[aba].fonte === 'pos';
 
 const fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -53,7 +51,7 @@ const estado = {
   fontes: Object.fromEntries(FONTES.map((f) => [f, { estado: 'carregando', itens: [], erro: null }])),
   filtros: Object.fromEntries(LISTA_ABAS.map((a) => [a, filtroPadrao()])),
   encerradosAbertos: {},
-  // Lista da aba "Sites monitorados" (via Apps Script). 'off' = scriptUrl vazio.
+  // Lista de dados/sites.csv. 'off' = "sites" vazio no config.js.
   registro: { estado: 'carregando', sites: [] },
   ultimaVisita: null,
   atualizadoEm: null,
@@ -85,18 +83,20 @@ class ErroFonte extends Error {
 }
 
 const MENSAGENS = {
-  rede: 'Não foi possível conectar à planilha. Confira sua internet e se a aba continua publicada na web.',
-  tempo: 'A planilha demorou demais para responder. Pode ser instabilidade do Google; tente de novo em instantes.',
-  http: (s) => s === 404 || s === 400
-    ? `O link da planilha não foi encontrado (erro ${s}). Confira o endereço em config.js.`
-    : `O Google respondeu com erro ${s}. Tente de novo em instantes.`,
-  html: 'O link abriu uma página em vez de um arquivo CSV. Em “Publicar na web”, escolha o formato “Valores separados por vírgula (.csv)”.',
-  vazio: 'O arquivo veio vazio. Confira se a aba certa foi publicada.',
+  rede: 'Não foi possível carregar os dados. Confira sua internet e tente de novo.',
+  tempo: 'Os dados demoraram demais para chegar. Tente de novo em instantes.',
+  http: (s) => s === 404
+    ? 'O arquivo de dados não foi encontrado (erro 404). Confira o caminho em config.js.'
+    : `O servidor respondeu com erro ${s}. Tente de novo em instantes.`,
+  html: 'O endereço abriu uma página em vez de um arquivo CSV. Confira o caminho em config.js.',
+  vazio: 'O arquivo de dados veio vazio.',
+  config: 'Esta aba não está no config.js. Atualize a página com Ctrl+Shift+R; se continuar, confira o bloco “fontes”.',
 };
 const mensagemDe = (e) => (e.tipo === 'http' ? MENSAGENS.http(e.detalhe) : MENSAGENS[e.tipo] || MENSAGENS.rede);
 
 async function baixar(fonte) {
-  const cfg = CONFIG.fontes[fonte];
+  const cfg = CONFIG.fontes?.[fonte];
+  if (!cfg || !(cfg.url || cfg.exemplo)) throw new ErroFonte('config');
   const real = (cfg.url || '').trim();
   const url = real || cfg.exemplo;
   const ctrl = new AbortController();
@@ -139,7 +139,7 @@ async function carregarTudo() {
   const botao = $('#recarregar');
   botao.setAttribute('aria-busy', 'true');
   botao.disabled = true;
-  $('#atualizado').textContent = 'Carregando planilhas…';
+  $('#atualizado').textContent = 'Carregando dados…';
   $('#stats').setAttribute('aria-busy', 'true');
   await Promise.allSettled([...FONTES.map(carregar), carregarRegistro()]);
   botao.removeAttribute('aria-busy');
@@ -156,17 +156,17 @@ function renderCabecalho() {
   $('#hoje').innerHTML = `<span class="dia-semana">${semana[0].toUpperCase()}${semana.slice(1)}, </span>${fmtDia.format(agora)}`;
   const fs = FONTES.map((f) => estado.fontes[f]);
   const at = $('#atualizado');
-  if (fs.some((f) => f.estado === 'carregando')) at.textContent = 'Carregando planilhas…';
+  if (fs.some((f) => f.estado === 'carregando')) at.textContent = 'Carregando dados…';
   else if (fs.every((f) => f.estado === 'erro')) at.textContent = 'Sem dados no momento';
   else if (fs.some((f) => f.cache)) at.textContent = 'Mostrando dados salvos';
-  else if (fs.some((f) => f.estado === 'erro')) at.textContent = `Uma das planilhas não carregou · ${fmtHora.format(estado.atualizadoEm || new Date())}`;
+  else if (fs.some((f) => f.estado === 'erro')) at.textContent = `Uma das fontes não carregou · ${fmtHora.format(estado.atualizadoEm || new Date())}`;
   else at.textContent = `Atualizado às ${fmtHora.format(estado.atualizadoEm || new Date())}`;
   const ROTULO_FONTE = { pos: 'pós-graduação', vagas: 'vagas e seleções', concursos: 'concursos' };
   const exemplos = FONTES.filter((f) => estado.fontes[f].exemplo).map((f) => ROTULO_FONTE[f]);
   const aviso = $('#aviso-exemplo');
   aviso.hidden = !exemplos.length;
   if (exemplos.length) {
-    aviso.innerHTML = `<strong>Dados de exemplo em ${esc(exemplos.join(', ').replace(/, ([^,]*)$/, ' e $1'))}.</strong> Cole o link CSV da planilha no arquivo <code>config.js</code> para ver os dados de verdade.`;
+    aviso.innerHTML = `<strong>Dados de exemplo em ${esc(exemplos.join(', ').replace(/, ([^,]*)$/, ' e $1'))}.</strong> Preencha o <code>url</code> da fonte no <code>config.js</code> para ver os dados de verdade.`;
   }
 }
 
@@ -496,7 +496,8 @@ function renderTudo() {
 }
 
 // ---------- sites monitorados ----------
-const SCRIPT_URL = (CONFIG.scriptUrl || '').trim();
+const SITES_URL = (CONFIG.sites || '').trim();
+const REPO = (CONFIG.repo || '').trim();
 const NOME_TIPO = { pos: 'Pós-graduação', vagas: 'Vagas e seleções', concursos: 'Concursos públicos' };
 const tipoDe = (txt) => (/concurso/i.test(txt) ? 'concursos' : /vaga/i.test(txt) ? 'vagas' : 'pos');
 const urlChave = (u) => String(u || '').trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/\/+$/, '');
@@ -504,15 +505,19 @@ const dominio = (u) => { try { return new URL(u).hostname.replace(/^www\./, '');
 
 async function carregarRegistro() {
   const reg = estado.registro;
-  if (!SCRIPT_URL) { reg.estado = 'off'; renderSites(); return; }
+  if (!SITES_URL) { reg.estado = 'off'; renderSites(); return; }
   reg.estado = 'carregando';
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), CONFIG.tempoLimite || 15000);
   try {
-    const resp = await fetch(SCRIPT_URL, { cache: 'no-store', signal: ctrl.signal });
-    const json = await resp.json();
-    if (!json.ok || !Array.isArray(json.sites)) throw new Error('resposta');
-    Object.assign(reg, { estado: 'ok', sites: json.sites });
+    const resp = await fetch(SITES_URL, { cache: 'no-store', signal: ctrl.signal });
+    if (!resp.ok) throw new Error('http');
+    const linhas = lerCSV(await resp.text());
+    if (linhas.length && normalizar(linhas[0][1]) === 'nome') linhas.shift();
+    const sites = linhas
+      .map(([adicionado, nome, url, tipo, obs, origem]) => ({ adicionado, nome: (nome || '').trim(), url: (url || '').trim(), tipo, obs: (obs || '').trim(), origem }))
+      .filter((s) => s.nome || s.url);
+    Object.assign(reg, { estado: 'ok', sites });
   } catch {
     reg.estado = 'erro';
   } finally {
@@ -521,7 +526,7 @@ async function carregarRegistro() {
   renderSites();
 }
 
-/** Junta a lista da planilha com os sites que aparecem nos dados (contagem e última data). */
+/** Junta dados/sites.csv com os sites que aparecem nos dados (contagem e última data). */
 function montarListaSites() {
   const vistos = [];
   for (const fonte of FONTES) {
@@ -538,7 +543,7 @@ function montarListaSites() {
         nome: r.nome || dominio(r.url),
         url: r.url || v?.url || '',
         tipo: tipoDe(r.tipo),
-        seu: /formul/i.test(r.origem || ''),
+        seu: /formul|issue/i.test(r.origem || ''),
         obs: r.obs || '',
         ultima: v?.ultima || null,
         itens: v ? v.itens : null,
@@ -595,20 +600,18 @@ function renderSites() {
   }).join('');
 
   const nota = {
-    off: 'Lista montada a partir das planilhas. Para adicionar sites por aqui, ligue o formulário (veja o README).',
-    erro: 'Não deu para ler a aba “Sites monitorados” agora; mostrando os sites que aparecem nas planilhas.',
+    off: 'Lista montada a partir dos dados coletados.',
+    erro: 'Não deu para ler dados/sites.csv agora; mostrando os sites que aparecem nos dados.',
   }[estado.registro.estado];
   caixa.innerHTML = grupos + (nota ? `<p class="sites-nota">${nota}</p>` : '');
   animarConteudoSites();
 }
 
 // ---------- formulário "Adicionar site" ----------
-const ERROS_ENVIO = {
-  dados: 'Confira o nome e o endereço da página.',
-  duplicado: 'Esse endereço já está na lista de sites monitorados.',
-  limite: 'Limite de envios de hoje atingido. Tente de novo amanhã.',
-  formato: 'Não foi possível enviar. Tente de novo.',
-};
+// O site não grava nada sozinho: o formulário monta uma issue no GitHub
+// (modelo .github/ISSUE_TEMPLATE/adicionar-site.yml) já preenchida, e a
+// Action "Adicionar site" põe a linha em dados/sites.csv.
+const ROTULO_TIPO_ISSUE = { pos: 'Pós-graduação', vagas: 'Vagas e seleções', concursos: 'Concursos' };
 
 function normalizarEndereco(valor) {
   let u = valor.trim();
@@ -617,6 +620,12 @@ function normalizarEndereco(valor) {
     const p = new URL(u);
     return /^https?:$/.test(p.protocol) && p.hostname.includes('.') ? p.href : '';
   } catch { return ''; }
+}
+
+function linkDaIssue({ nome, url, tipo, obs }) {
+  const q = new URLSearchParams({ template: 'adicionar-site.yml', title: `Adicionar site: ${nome}`, nome, url, tipo: ROTULO_TIPO_ISSUE[tipo] || '' });
+  if (obs) q.set('obs', obs);
+  return `https://github.com/${REPO}/issues/new?${q}`;
 }
 
 function ligarFormularioSite() {
@@ -630,8 +639,8 @@ function ligarFormularioSite() {
     formSite.reset();
     erro.textContent = '';
     for (const c of formSite.querySelectorAll('[aria-invalid]')) c.removeAttribute('aria-invalid');
-    $('#aviso-script').hidden = !!SCRIPT_URL;
-    enviar.disabled = !SCRIPT_URL;
+    $('#aviso-repo').hidden = !!REPO;
+    enviar.disabled = !REPO;
     dialogo.showModal();
     $('#site-nome').focus();
   });
@@ -640,9 +649,9 @@ function ligarFormularioSite() {
   // Clicar fora da caixa fecha.
   dialogo.addEventListener('click', (e) => { if (e.target === dialogo) fechar(); });
 
-  formSite.addEventListener('submit', async (e) => {
+  formSite.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!SCRIPT_URL) return;
+    if (!REPO) return;
     const el = formSite.elements;
     const nome = el.nome.value.trim();
     const url = normalizarEndereco(el.url.value);
@@ -655,32 +664,19 @@ function ligarFormularioSite() {
       return;
     }
     if (estado.registro.sites.some((s) => urlChave(s.url) === urlChave(url))) {
-      erro.textContent = ERROS_ENVIO.duplicado;
+      erro.textContent = 'Esse endereço já está na lista de sites monitorados.';
       el.url.focus();
       return;
     }
-
     erro.textContent = '';
-    enviar.disabled = true;
-    enviar.textContent = 'Enviando…';
-    const dados = { nome, url, tipo: el.tipo.value, obs: el.obs.value.trim(), site_web: el.site_web.value };
-    try {
-      // Sem cabeçalho Content-Type: o Apps Script não responde a "preflight" de CORS.
-      const resp = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(dados) });
-      const json = await resp.json();
-      if (!json.ok) throw new Error(json.erro || 'formato');
-      fechar();
-      avisar('Site adicionado. Ele entra na próxima busca automática.');
-      estado.registro.sites.push({ nome, url, tipo: NOME_TIPO[dados.tipo], obs: dados.obs, origem: 'Formulário do janelAI' });
-      if (estado.registro.estado !== 'ok') estado.registro.estado = 'ok';
-      renderSites();
-      carregarRegistro();
-    } catch (err) {
-      erro.textContent = ERROS_ENVIO[err.message] || 'Não foi possível enviar agora. Confira a internet e tente de novo.';
-    } finally {
-      enviar.disabled = false;
-      enviar.textContent = 'Adicionar';
-    }
+    // Sem "noopener" nas opções: com ele o navegador devolve null e não dá
+    // para saber se a aba foi bloqueada. O opener é cortado logo em seguida.
+    const aberta = window.open(linkDaIssue({ nome, url, tipo: el.tipo.value, obs: el.obs.value.trim() }), '_blank');
+    if (aberta) aberta.opener = null;
+    fechar();
+    avisar(aberta === null
+      ? 'O navegador bloqueou a nova aba. Libere pop-ups para este site e tente de novo.'
+      : 'Confira os dados no GitHub e clique em “Create”. O site entra na lista em cerca de um minuto.', aberta !== null);
   });
 }
 

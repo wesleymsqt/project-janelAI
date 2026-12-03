@@ -6,3 +6,6 @@
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Dependências dos scripts (instaladas pela Action)
+node_modules/

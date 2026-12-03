@@ -1,0 +1,89 @@
+# Formulário "Adicionar site": a issue aberta pelo modelo
+# .github/ISSUE_TEMPLATE/adicionar-site.yml vira uma linha em dados/sites.csv.
+# Issues do dono/colaboradores entram direto; as de outras pessoas esperam
+# o rótulo "aprovado" (assim ninguém de fora põe sites na busca paga por você).
+name: Adicionar site
+
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: dados
+  cancel-in-progress: false
+
+jobs:
+  adicionar:
+    if: >-
+      github.event.issue.state == 'open' &&
+      (contains(github.event.issue.labels.*.name, 'novo-site') ||
+       contains(github.event.issue.body, '### Endereço da página')) &&
+      (github.event.action == 'opened' || github.event.label.name == 'aprovado')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUMERO: ${{ github.event.issue.number }}
+    steps:
+      - name: Esperar aprovação
+        id: permissao
+        env:
+          AUTOR: ${{ github.event.issue.author_association }}
+          APROVADO: ${{ contains(github.event.issue.labels.*.name, 'aprovado') }}
+          ACAO: ${{ github.event.action }}
+        run: |
+          case "$AUTOR" in OWNER|MEMBER|COLLABORATOR) echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0;; esac
+          if [ "$APROVADO" = "true" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+          if [ "$ACAO" = "opened" ]; then
+            gh issue comment "$NUMERO" --repo "$GITHUB_REPOSITORY" \
+              --body "Obrigado! O site entra na lista quando o dono do projeto marcar o rótulo \`aprovado\`."
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.permissao.outputs.ok == 'true'
+
+      - name: Adicionar a dados/sites.csv
+        if: steps.permissao.outputs.ok == 'true'
+        id: script
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          RESULTADO: ${{ runner.temp }}/resultado.md
+        run: |
+          set +e
+          node scripts/adicionar-site.mjs
+          echo "codigo=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Gravar e responder
+        if: steps.permissao.outputs.ok == 'true'
+        env:
+          CODIGO: ${{ steps.script.outputs.codigo }}
+          RESULTADO: ${{ runner.temp }}/resultado.md
+        run: |
+          if [ "$CODIGO" = "0" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add dados/sites.csv
+            git commit -m "dados: novo site (issue #$NUMERO)"
+            ok=false
+            for i in 1 2 3; do
+              if git pull --rebase --quiet && git push; then ok=true; break; fi
+              sleep $((i * 5))
+            done
+            if [ "$ok" != "true" ]; then
+              gh issue comment "$NUMERO" --repo "$GITHUB_REPOSITORY" --body "Não consegui gravar agora. Tente marcar o rótulo \`aprovado\` de novo daqui a pouco."
+              exit 1
+            fi
+            gh issue comment "$NUMERO" --repo "$GITHUB_REPOSITORY" --body-file "$RESULTADO"
+            gh issue close "$NUMERO" --repo "$GITHUB_REPOSITORY" --reason completed
+          elif [ -s "$RESULTADO" ]; then
+            gh issue comment "$NUMERO" --repo "$GITHUB_REPOSITORY" --body-file "$RESULTADO"
+          else
+            gh issue comment "$NUMERO" --repo "$GITHUB_REPOSITORY" --body "Algo deu errado ao ler a issue. Veja o log da Action."
+            exit 1
+          fi

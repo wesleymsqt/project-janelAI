@@ -1,30 +1,33 @@
 // ============================================================
-//  janelAI — configuração
-//  Cole aqui os links "Publicar na web" (formato CSV) de cada aba.
-//  Enquanto o link estiver vazio, o site mostra os dados de exemplo
-//  da pasta /dados, com um aviso no topo.
+//  janelAI: configuração
+//  Os dados ficam no próprio repositório, na pasta /dados, e são
+//  atualizados todo dia pela GitHub Action "Coletar editais".
+//  Se o "url" de uma fonte ficar vazio, o painel mostra os dados de
+//  exemplo (arquivo "exemplo") com um aviso no topo.
 // ============================================================
 
 export default {
+  // Repositório no GitHub (dono/nome). O botão "Adicionar site" abre
+  // uma issue nele com o formulário .github/ISSUE_TEMPLATE/adicionar-site.yml.
+  repo: 'wesleymsqt/project-janelAI',
+
   fontes: {
     pos: {
-      // Planilha "Monitor de editais de pós-graduação", aba "Editais de pós"
-      url: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRzrADG-QP7cm3-JIL-vx6ruryQVPHul9AN2Egz_3DUj7ZgStjdD-6V1akWUUWSqBz2uIsMDQ_N4kfz/pub?gid=1602070785&single=true&output=csv',
+      url: 'dados/pos.csv',
       exemplo: 'dados/exemplo-pos.csv',
     },
     vagas: {
-      // Planilha "Monitor de vagas e seleções", aba "Vagas e seleções"
-      url: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTqEmrQmC-9eK_uUlp0ImjVpmlRhYwHfne-UjQE7lnJ3f2JK2hzXqHK_SFsRWnpvdPGRc61s4uINi6u/pub?gid=1759819961&single=true&output=csv',
+      url: 'dados/vagas.csv',
       exemplo: 'dados/exemplo-vagas.csv',
     },
     concursos: {
-      // Aba "Concursos" (planilha "Monitor de vagas e seleções"). Enquanto o link
-      // estiver vazio, a aba Concursos mostra dados de exemplo. Para esconder a aba,
-      // apague este bloco inteiro.
-      url: '',
+      url: 'dados/concursos.csv',
       exemplo: 'dados/exemplo-concursos.csv',
     },
   },
+
+  // Lista de sites visitados pela busca diária.
+  sites: 'dados/sites.csv',
 
   // Prazos que vencem em até X dias recebem destaque vermelho.
   diasUrgente: 3,
@@ -32,13 +35,8 @@ export default {
   // Período usado no resumo "encerram nos próximos X dias".
   diasEmBreve: 7,
 
-  // Tempo máximo (ms) para esperar cada planilha antes de mostrar erro.
+  // Tempo máximo (ms) para esperar cada arquivo antes de mostrar erro.
   tempoLimite: 15000,
-
-  // Endereço do Google Apps Script (ver README → "Sites monitorados").
-  // Com ele, o site mostra a lista de sites da aba "Sites monitorados" e o
-  // formulário "Adicionar site" grava direto na planilha. Vazio = só leitura.
-  scriptUrl: '',
 
   // Filtro por área. Cada item vira uma opção do filtro "Área".
   // "palavras" são começos de palavra procurados no título e na situação,
