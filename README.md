@@ -1,46 +1,83 @@
 <p><img src="assets/logo/logo-horizontal.svg" alt="janelAI" width="300"></p>
 
-> Editais de pós-graduação, bolsas, estágios e seleções, garimpados com IA e com o prazo sempre à vista.
+> Graduate program calls, scholarships, internships and selection processes, gathered daily with AI, with the deadline always in sight.
 
-O nome junta **janela** (de *janela de inscrição*, o intervalo em que ainda dá tempo) com **AI**,
-a busca otimizada por IA que alimenta as planilhas todos os dias. O site lê
-as duas planilhas de monitoramento (atualizadas todo dia por uma tarefa automática)
-e mostra só o que importa: o que está aberto, o que vence logo e o que é novo desde a sua última visita.
+**Live site:** https://wesleymsqt.github.io/project-janelAI/
 
-Feito em HTML, CSS e JavaScript puro, sem build, sem backend e sem dependências.
+![janelAI landing page](assets/preview-desktop.jpg)
 
-## Estrutura
+The name blends **janela** (Portuguese for *window*, as in *janela de inscrição*, the window of time in which you can still apply) with **AI**, the AI-assisted search that fills the spreadsheets every day. The project has two pages:
+
+- **Landing page** (`index.html`): an interactive 3D hero built with Three.js, scroll-driven animations with GSAP ScrollTrigger and Lenis, and live numbers read from the same spreadsheets as the dashboard.
+- **Dashboard** (`painel.html`): reads the two monitoring spreadsheets and shows only what matters: what is open, what closes soon and what is new since your last visit.
+
+No build step, no backend. The site copy is in Brazilian Portuguese.
+
+## Landing page
+
+| | |
+|---|---|
+| **3D metaphor** | The arched window from the logo, with the top-right pane lit in green and the four-point AI spark. Loose call-for-applications sheets tumble in from the background, pass through the window and come out aligned on the other side, which is what the search does with the calls. |
+| **Interaction** | The window follows the pointer (or finger). Scrolling past the hero flies the camera into the lit pane. |
+| **Sections** | Hero with value proposition and CTA · live numbers · how it works · features · "closing first" (the 3 nearest deadlines, live) · monitored institutions marquee · final CTA · footer. |
+| **Palette** | Cream paper `#f5ecdc`, brown ink `#3b2a1e`, "lit window" green `#3a6b3a` / `#5cbf8a`, terracotta `#a3301d` only for urgency. Dark theme: night green `#0e1411` with mint `#74d2a3`. |
+| **Type** | Fraunces (display) + IBM Plex Sans (text). |
+
+Social proof is real data, not testimonials: open calls right now, calls closing within 7 days, institutions in the search and items found in the last 7 days, all counted from the spreadsheets when the page loads (or from the last copy saved in the browser when offline).
+
+### Stack
+
+- [Three.js](https://threejs.org/) 0.170 (ES module via import map): procedural scene, no GLB. The window frame is an extruded arch shape, the panes are `ShapeGeometry`, and the flying sheets are a single `InstancedMesh` with a canvas texture.
+- [GSAP](https://gsap.com/) 3.12 + ScrollTrigger: intro, scroll-scrubbed camera, batch reveals, step line, counters.
+- [Lenis](https://lenis.darkroom.engineering/) 1.1: smooth scroll, synced with ScrollTrigger and driven by the GSAP ticker (a single render loop).
+
+### Performance and accessibility
+
+- Pixel ratio capped at 2 (1.5 on mobile / low-power devices); fewer sheets and no antialiasing on the light profile.
+- Rendering pauses when the hero is off screen (IntersectionObserver) or the tab is hidden.
+- `prefers-reduced-motion`: no smooth scroll, no camera flight or long animations; the scene is rendered on demand as a still image and the marquee becomes a static list.
+- WebGL failure falls back to a static gradient; all content is real HTML (SEO), with AA contrast in both themes.
+- Full cleanup on `pagehide`: ScrollTriggers killed, Lenis destroyed, listeners removed, geometries/materials/textures disposed and the renderer released.
+- The light/dark choice is shared with the dashboard (`localStorage` key `janela:tema`).
+
+## Structure
 
 ```
 .
-├── index.html          página única
-├── config.js           ← links dos CSVs (o único arquivo que você precisa editar)
+├── index.html          landing page
+├── painel.html         dashboard
+├── config.js           ← CSV links (the only file you need to edit)
 ├── favicon.svg
 ├── apps-script/
-│   └── Codigo.gs       script do Google: lista de sites e formulário "Adicionar site"
+│   └── Codigo.gs       Google Apps Script: monitored sites list and "Add site" form
 ├── assets/
-│   ├── logo/           símbolo e logo horizontal (fundo claro e escuro)
-│   ├── app.js          interface: abas, filtros, cards, resumo, tema, compartilhar
-│   ├── dados.js        leitura do CSV e interpretação da coluna "Situação"
-│   └── estilos.css     tema claro/escuro, layout mobile-first
+│   ├── cena.js         Three.js hero scene
+│   ├── landing.js      landing: Lenis + GSAP, live numbers
+│   ├── landing.css     landing styles
+│   ├── app.js          dashboard UI: tabs, filters, cards, summary, theme, sharing
+│   ├── dados.js        CSV parsing and "Situação" column interpretation (shared)
+│   ├── estilos.css     dashboard styles (light/dark, mobile-first)
+│   ├── logo/           symbol and horizontal logo (light and dark backgrounds)
+│   ├── og-image.jpg    social preview
+│   └── preview-*.jpg   screenshots
 └── dados/
-    ├── exemplo-pos.csv     usados enquanto o config.js estiver sem links
+    ├── exemplo-pos.csv     used while config.js has no links
     └── exemplo-vagas.csv
 ```
 
-## 1. Publicar as planilhas como CSV
+## 1. Publish the spreadsheets as CSV
 
-Faça isto para cada planilha:
+Do this for each spreadsheet:
 
-1. Abra a planilha no Google Sheets.
-2. **Arquivo → Compartilhar → Publicar na web**.
-3. Em "Link", escolha **a aba certa** ("Editais de pós" ou "Vagas e seleções"), não "Documento inteiro".
-4. No formato, escolha **Valores separados por vírgula (.csv)**.
-5. Clique em **Publicar** e copie o link. Ele termina em `output=csv`.
+1. Open the spreadsheet in Google Sheets.
+2. **File → Share → Publish to web**.
+3. Under "Link", pick **the right tab** ("Editais de pós" or "Vagas e seleções"), not "Entire document".
+4. As the format, choose **Comma-separated values (.csv)**.
+5. Click **Publish** and copy the link. It ends with `output=csv`.
 
-## 2. Trocar os links
+## 2. Paste the links
 
-Abra `config.js` e cole cada link no campo `url`:
+Open `config.js` and paste each link into its `url` field:
 
 ```js
 fontes: {
@@ -49,45 +86,45 @@ fontes: {
 },
 ```
 
-Enquanto um `url` estiver vazio, o site mostra os dados de exemplo daquela seção, com um aviso no topo.
-No mesmo arquivo você também ajusta quantos dias contam como "urgente" (`diasUrgente`, padrão 3)
-e a janela do resumo (`diasEmBreve`, padrão 7).
+While a `url` is empty, the site shows that section's sample data, with a notice at the top.
+In the same file you can also set how many days count as "urgent" (`diasUrgente`, default 3)
+and the summary window (`diasEmBreve`, default 7).
 
-> O Google pode levar até uns 5 minutos para refletir mudanças da planilha no CSV publicado.
+> Google can take up to about 5 minutes to reflect spreadsheet changes in the published CSV.
 
-Depois de editar `config.js` (pode ser direto no GitHub, pelo lápis do arquivo), faça commit:
-o site em https://wesleymsqt.github.io/janelAI/ se atualiza sozinho em cerca de um minuto.
+After editing `config.js` (you can do it straight on GitHub with the pencil icon), commit:
+GitHub Pages updates the site in about a minute.
 
-> Atenção: o link "Publicar na web" é público para quem tiver o endereço, e ele fica visível
-> no `config.js`. Não publique abas com dados que você não queira expor.
+> Note: the "Publish to web" link is public to anyone with the address, and it is visible
+> in `config.js`. Do not publish tabs with data you don't want to expose.
 
-## 3. Sites monitorados e "Adicionar site"
+## 3. Monitored sites and "Add site"
 
-A planilha **Monitor de editais de pós-graduação** tem a aba **Sites monitorados**
-(Adicionado em | Nome | Endereço | Tipo | Observação | Origem), com os sites que a busca visita.
-O janelAI mostra essa lista no fim da página, e o botão **Adicionar site** grava uma linha nova nela.
-Para isso funcionar, publique o script uma vez:
+The **Monitor de editais de pós-graduação** spreadsheet has a **Sites monitorados** tab
+(Adicionado em | Nome | Endereço | Tipo | Observação | Origem) listing the sites the search visits.
+The dashboard shows this list at the bottom of the page, and the **Adicionar site** button appends a new row to it.
+To make that work, deploy the script once:
 
-1. Abra a planilha **Monitor de editais de pós-graduação** → **Extensões → Apps Script**.
-2. Apague o conteúdo do arquivo `Código.gs` e cole o conteúdo de [`apps-script/Codigo.gs`](apps-script/Codigo.gs). Salve.
-3. **Implantar → Nova implantação** → tipo **App da Web**.
-   - Executar como: **Eu**
-   - Quem pode acessar: **Qualquer pessoa**
-4. Autorize o acesso à planilha quando o Google pedir e copie o **URL do app da Web** (termina em `/exec`).
-5. Cole esse endereço em `scriptUrl`, no `config.js`, e faça commit.
+1. Open the **Monitor de editais de pós-graduação** spreadsheet → **Extensions → Apps Script**.
+2. Delete the content of `Código.gs` and paste the content of [`apps-script/Codigo.gs`](apps-script/Codigo.gs). Save.
+3. **Deploy → New deployment** → type **Web app**.
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+4. Authorize access to the spreadsheet when Google asks, and copy the **Web app URL** (ends with `/exec`).
+5. Paste it into `scriptUrl` in `config.js` and commit.
 
-Sem o `scriptUrl`, a seção ainda aparece, montada a partir dos sites que aparecem nas planilhas,
-mas o formulário fica desligado.
+Without `scriptUrl`, the section still appears, built from the sites found in the spreadsheets,
+but the form is disabled.
 
-> O endereço do script fica público no `config.js`: qualquer pessoa com o link do site pode
-> adicionar uma linha. O script aceita no máximo 20 envios por dia, recusa endereços repetidos,
-> ignora robôs (campo escondido) e impede que o texto vire fórmula. Se aparecer algo estranho,
-> é só apagar a linha na planilha.
+> The script URL is public in `config.js`: anyone with the site link can add a row.
+> The script accepts at most 20 submissions per day, rejects duplicate addresses,
+> ignores bots (hidden honeypot field) and prevents text from turning into a formula. If something odd shows up,
+> just delete the row in the spreadsheet.
 
-### Instrução para a tarefa automática
+### Instruction for the automated task
 
-A tarefa que preenche as planilhas precisa ler essa aba para buscar os sites novos.
-Cole no fim das instruções dela:
+The task that fills the spreadsheets needs to read this tab to find new sites.
+Paste this (in Portuguese, as the task runs in Portuguese) at the end of its instructions:
 
 ```text
 Antes de buscar, leia a aba "Sites monitorados" da planilha "Monitor de editais de pós-graduação".
@@ -100,97 +137,101 @@ estiver aberto e depois grave a linha de corte, como já faz com os outros.
 Não altere a aba "Sites monitorados".
 ```
 
-## Rodar localmente
+## Run locally
 
-Os módulos JavaScript não funcionam abrindo o `index.html` direto do disco (`file://`). Use um servidor simples:
+JavaScript modules don't work when opening the HTML straight from disk (`file://`). Use a simple server:
 
 ```powershell
 python -m http.server 5173
 ```
 
-e abra `http://localhost:5173`.
+and open `http://localhost:5173` (landing) or `http://localhost:5173/painel.html` (dashboard).
 
-## Abas
+## Dashboard tabs
 
-| Aba | De onde vem | Regra |
+| Tab | Source | Rule |
 |---|---|---|
-| **Doutorado** | planilha de pós | título contém "doutorado" |
-| **Mestrado** | planilha de pós | título contém "mestrado" (inclui mestrado profissional) |
-| **Pós/Especialização** | planilha de pós | todo o resto: especialização, MBA, residência… |
-| **Vagas** | planilha de vagas | tudo: estágios, bolsas, seleções |
+| **Doutorado** (PhD) | graduate spreadsheet | title contains "doutorado" |
+| **Mestrado** (Master's) | graduate spreadsheet | title contains "mestrado" (includes professional master's) |
+| **Pós/Especialização** | graduate spreadsheet | everything else: specialization, MBA, residency… |
+| **Vagas** (Openings) | openings spreadsheet | everything: internships, scholarships, selections |
 
-Um título como "Mestrado e Doutorado em X" aparece nas duas abas. Cada aba guarda os
-próprios filtros, e o número ao lado do nome é a quantidade de inscrições abertas.
+A title like "Mestrado e Doutorado em X" shows up in both tabs. Each tab keeps its own
+filters, and the number next to its name is the count of open applications.
 
-## Filtro por área
+## Area filter
 
-O filtro **Área** (em "Mais filtros" no celular) procura palavras no título e na situação.
-As áreas e as palavras ficam em `config.js`, na lista `areas`: dá para criar uma área nova
-ou acrescentar palavras sem mexer no resto do código.
+The **Área** filter ("Mais filtros" on mobile) searches for words in the title and status.
+Areas and words live in `config.js`, in the `areas` list: you can create a new area
+or add words without touching the rest of the code.
 
 ```js
 { id: 'eletrica', nome: 'Elétrica e eletrônica', palavras: ['eletric', 'eletronic', 'automacao', 'telecomunica'] },
 ```
 
-- Cada palavra vale como **começo de palavra**, sem acento: `eletric` pega elétrica, elétrico, eletricista.
-- Palavras de até 3 letras (`ti`, `ia`, `mba`) só valem inteiras, para `ti` não pegar "tipo".
-- Um edital pode estar em mais de uma área. Os que não batem com nenhuma aparecem em
-  "Sem área identificada": se algum deveria ter entrado, acrescente a palavra que falta.
+- Each word matches as a **word prefix**, accent-insensitive: `eletric` matches elétrica, elétrico, eletricista.
+- Words of up to 3 letters (`ti`, `ia`, `mba`) only match whole words, so `ti` doesn't match "tipo".
+- An item can belong to more than one area. Items that match none appear under
+  "Sem área identificada": if one should have matched, add the missing word.
 
-## Como os dados são interpretados
+## How the data is interpreted
 
-| Coluna "Situação" começa com… | Selo | Observação |
+| "Situação" column starts with… | Badge | Notes |
 |---|---|---|
-| `Inscrições abertas até dd/mm/aaaa`, `Inscrições abertas 18/11/2026 a 18/01/2027`, `Inscrições 03/11 a 13/12/2026`, `Aberto` | Aberto | o prazo é a data depois de "até" ou o fim do período; se já passou, vira **Encerrado** ("Prazo encerrado em…") |
-| `Vaga aberta (…)` | Aberto | sem data, mostra "Prazo não informado" |
-| `Em andamento (…)`, `Matrícula …`, `2ª chamada para matrícula`, `"Em breve"` | Em andamento | |
-| `Encerrado`, `Inscrições encerradas`, `Sem vagas abertas` | Encerrado | fica no grupo recolhido no fim da lista |
-| `Atualização: …` e qualquer outro texto | Atualização | se houver "até dd/mm/aaaa" no texto, vira prazo |
+| `Inscrições abertas até dd/mm/aaaa`, `Inscrições abertas 18/11/2026 a 18/01/2027`, `Inscrições 03/11 a 13/12/2026`, `Aberto` | Open | the deadline is the date after "até" or the end of the range; if it has passed, it becomes **Closed** ("Prazo encerrado em…") |
+| `Vaga aberta (…)` | Open | no date, shows "Prazo não informado" |
+| `Em andamento (…)`, `Matrícula …`, `2ª chamada para matrícula`, `"Em breve"` | In progress | |
+| `Encerrado`, `Inscrições encerradas`, `Sem vagas abertas` | Closed | goes to the collapsed group at the end of the list |
+| `Atualização: …` and any other text | Update | if the text has "até dd/mm/aaaa", it becomes the deadline |
 
-- Qualquer linha que contenha **"linha de corte"** em qualquer coluna é ignorada.
-- O texto que sobra além do padrão (ex.: "Exige projeto de pesquisa") aparece como detalhe no card.
-- **Modalidade** (só na pós) é detectada no título e na situação: "EaD", "a distância",
-  "ensino remoto" → EaD; "semipresencial", "híbrido" → Semipresencial; "presencial" → Presencial.
-- Se a coluna "Site" for uma URL, o card mostra só o domínio.
-- As colunas são encontradas pelo nome do cabeçalho; se não houver cabeçalho, vale a ordem
+- Any row containing **"linha de corte"** (cut-off line) in any column is ignored.
+- Extra text beyond the pattern (e.g. "Exige projeto de pesquisa") shows as a detail on the card.
+- **Mode** (graduate only) is detected from title and status: "EaD", "a distância",
+  "ensino remoto" → online; "semipresencial", "híbrido" → hybrid; "presencial" → on-site.
+- If the "Site" column is a URL, the card shows only the domain.
+- Columns are found by header name; with no header, the order is
   Data | Site | Título | Situação | Link.
 
-### "Novo desde a última visita"
+### "New since your last visit"
 
-A data da última visita fica no `localStorage` do navegador (`janela:ultimaVisita`).
-Um item é "novo" quando a **Data encontrada** é posterior ao dia da sua visita anterior.
-Recarregar a página na mesma sessão não apaga as novidades. Na primeira visita não há base
-de comparação, então o contador mostra "—" e o filtro "Só novidades" fica oculto.
+The date of your last visit is stored in the browser's `localStorage` (`janela:ultimaVisita`).
+An item is "new" when its **Data encontrada** is later than the day of your previous visit.
+Reloading the page in the same session doesn't clear the new items. On the first visit there is no
+baseline, so the counter shows "—" and the "Só novidades" filter is hidden.
+The landing page never touches this key, so visiting it doesn't reset your "new" items.
 
-### Sem conexão
+### Offline
 
-Cada carregamento bem-sucedido fica salvo no navegador. Se uma planilha falhar depois,
-o site mostra a última versão salva com um aviso e um botão "Tentar de novo". Se não houver
-nada salvo, aparece uma mensagem explicando o erro (sem internet, link errado, formato
-que não é CSV, demora) com o mesmo botão.
+Every successful load is saved in the browser. If a spreadsheet fails later,
+the site shows the last saved version with a notice and a "Tentar de novo" (retry) button. If nothing
+is saved, a message explains the error (no internet, wrong link, not a CSV,
+timeout) with the same button. The landing page reads the same cache.
 
-## Tema e compartilhamento
+## Theme and sharing
 
-- **Tema:** o primeiro botão do topo escolhe entre *Automático* (segue o sistema),
-  *Claro*, em tons de creme e marrom, mais suave que branco e preto, e *Escuro*.
-  A escolha fica salva no navegador.
-- **Compartilhar:** cada card tem um botão de compartilhar. No celular ele abre a folha de
-  compartilhamento do sistema (WhatsApp, e-mail…); no computador copia o link do edital.
-  No topo, o botão "Compartilhar" faz o mesmo com o endereço do janelAI.
+- **Theme:** on the dashboard, the first header button chooses *Automatic* (follows the system),
+  *Light*, in cream and brown tones, softer than black and white, and *Dark*. The landing page has a
+  light/dark toggle that uses the same saved choice.
+- **Sharing:** every card has a share button. On mobile it opens the system share sheet
+  (WhatsApp, email…); on desktop it copies the link. The "Compartilhar" button at the top does the same with the dashboard address.
 
 ## Logo
 
-- `favicon.svg` / `assets/logo/simbolo.svg`: símbolo em bloco escuro, funciona em qualquer fundo.
-- `assets/logo/logo-horizontal.svg` e `logo-horizontal-escuro.svg`: símbolo + nome.
+- `favicon.svg` / `assets/logo/simbolo.svg`: symbol on a dark block, works on any background.
+- `assets/logo/logo-horizontal.svg` and `logo-horizontal-escuro.svg`: symbol + name.
 
-O símbolo é uma janela em arco com quatro painéis: o painel de cima à direita está aceso
-em verde (a mesma cor de "inscrições abertas" no site) e traz a faísca de quatro pontas da IA.
-No site, o logo do cabeçalho é desenhado em SVG embutido e acompanha o tema claro/escuro.
+The symbol is an arched window with four panes: the top-right pane is lit in green (the same color
+as "open applications" on the site) and holds the four-point AI spark. On the site, the header logo is
+inline SVG and follows the light/dark theme. The 3D hero is built from the same proportions.
 
-## Acessibilidade
+## Accessibility
 
-- Contraste AA nos dois temas (texto ≥ 5,6:1; bordas de controles ≥ 3:1).
-- Selos de status sempre com ícone **e** texto; urgência indicada por texto ("Vence amanhã") além da cor.
-- Navegação completa por teclado: abas com setas/Home/End, foco visível, link "Pular para a lista",
-  atalho `/` para a busca.
-- Alvos de toque com 44 px; respeita `prefers-reduced-motion` e modo de alto contraste.
+- AA contrast in both themes (text ≥ 5.6:1 on the dashboard; control borders ≥ 3:1).
+- Status badges always have an icon **and** text; urgency is stated in text ("Vence amanhã") as well as color.
+- Full keyboard navigation: tabs with arrows/Home/End, visible focus, skip links,
+  `/` shortcut for search.
+- 44 px touch targets; respects `prefers-reduced-motion` and high-contrast mode.
+
+## Credits
+
+Designed & developed by **wm** · [portfolio](https://wesleymsqt.github.io/my-portfolio/)

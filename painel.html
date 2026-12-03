@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel · janelAI</title>
+  <meta name="description" content="janelAI: editais de pós-graduação, bolsas, estágios e seleções encontrados com ajuda de IA, com o prazo sempre à vista.">
+  <meta property="og:title" content="janelAI">
+  <meta property="og:description" content="Editais e vagas abertas, com o prazo sempre à vista.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5ecdc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)">
+  <script>
+    // Aplica o tema salvo antes do CSS, para não piscar o tema errado.
+    try {
+      var t = localStorage.getItem('janela:tema');
+      if (t === 'claro' || t === 'escuro') document.documentElement.dataset.tema = t;
+    } catch (e) {}
+  </script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,650;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <link rel="stylesheet" href="assets/estilos.css">
+  <script type="module" src="assets/app.js"></script>
+</head>
+<body>
+  <!-- Ícones -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-aberto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="m8 12.5 2.6 2.6L16 9.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-andamento" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-atualizacao" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 13a8 8 0 0 0 14.6 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 3v4h4M19 21v-4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-encerrado" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20h19L12 3.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-externo" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-recarregar" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 3.5v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-lua" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></symbol>
+    <symbol id="i-compartilhar" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="18.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-globo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.6 5.4 3.6 8.5s-1.1 5.9-3.6 8.5c-2.5-2.6-3.6-5.4-3.6-8.5s1.1-5.9 3.6-8.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-vazio" viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 17h34M15 25h18M15 31h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  </svg>
+
+  <a class="pular" href="#painel">Pular para a lista</a>
+
+  <header class="cabecalho">
+    <div class="wrap">
+      <div class="topo-linha">
+        <p class="linha-data">
+          <span id="hoje"></span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span id="atualizado">Carregando planilhas…</span>
+        </p>
+        <div class="controles">
+          <div class="tema">
+            <button type="button" class="botao-icone" id="tema-botao" aria-expanded="false" aria-controls="tema-menu" aria-label="Tema: automático">
+              <svg aria-hidden="true"><use href="#i-auto" id="tema-icone"/></svg>
+            </button>
+            <fieldset class="tema-menu" id="tema-menu" hidden>
+              <legend>Tema</legend>
+              <label class="tema-opcao"><input type="radio" name="tema" value="auto"><span><svg aria-hidden="true"><use href="#i-auto"/></svg>Automático</span></label>
+              <label class="tema-opcao"><input type="radio" name="tema" value="claro"><span><svg aria-hidden="true"><use href="#i-sol"/></svg>Claro</span></label>
+              <label class="tema-opcao"><input type="radio" name="tema" value="escuro"><span><svg aria-hidden="true"><use href="#i-lua"/></svg>Escuro</span></label>
+            </fieldset>
+          </div>
+          <button type="button" class="botao-icone" id="compartilhar-site" aria-label="Compartilhar o janelAI">
+            <svg aria-hidden="true"><use href="#i-compartilhar"/></svg>
+            <span class="rotulo-largo">Compartilhar</span>
+          </button>
+          <button type="button" class="botao-icone" id="recarregar" aria-label="Atualizar dados agora">
+            <svg aria-hidden="true"><use href="#i-recarregar"/></svg>
+            <span class="rotulo-largo">Atualizar</span>
+          </button>
+        </div>
+      </div>
+      <h1 class="marca"><a class="marca-link" href="./" aria-label="janelAI, voltar à página inicial">
+        <svg class="marca-simbolo" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <path class="ms-painel" d="M32 8a18 18 0 0 1 18 18v8H32Z"/>
+          <path class="ms-traco" d="M14 52V26a18 18 0 0 1 36 0v26Z"/>
+          <path class="ms-traco" d="M32 8v44M14 34h36"/>
+          <path class="ms-faisca" d="M41 15.5c.8 4.6 2.6 6.4 7.2 7.2-4.6.8-6.4 2.6-7.2 7.2-.8-4.6-2.6-6.4-7.2-7.2 4.6-.8 6.4-2.6 7.2-7.2Z"/>
+        </svg>
+        <span class="marca-texto" aria-hidden="true">janel<span class="marca-ai">AI</span></span>
+      </a></h1>
+      <p class="lema">Editais de pós-graduação, bolsas, estágios e seleções, garimpados com IA e com o prazo sempre à vista.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="aviso-exemplo" class="aviso" hidden>
+      <strong>Dados de exemplo.</strong> Cole os links CSV das planilhas no arquivo <code>config.js</code> para ver seus editais de verdade.
+    </div>
+
+    <section class="resumo" aria-labelledby="resumo-titulo">
+      <h2 id="resumo-titulo" class="sr-only">Resumo</h2>
+      <div class="resumo-topo">
+        <p class="resumo-dica" id="resumo-dica">Toque num número para filtrar a aba atual.</p>
+        <a class="link-sites" href="#sites"><svg aria-hidden="true"><use href="#i-globo"/></svg><span id="link-sites-texto">Sites monitorados</span></a>
+      </div>
+      <ul class="stats" id="stats" aria-busy="true" aria-describedby="resumo-dica">
+        <li><button type="button" class="stat" data-atalho="aberto" aria-pressed="false">
+          <span class="stat-rotulo">Abertos agora</span>
+          <span class="stat-num" id="st-abertos"><span class="sk sk-num"></span></span><span class="stat-sub" id="st-abertos-sub"></span>
+        </button></li>
+        <li><button type="button" class="stat stat--alerta" data-atalho="semana" aria-pressed="false">
+          <span class="stat-rotulo" id="st-semana-rotulo">Encerram em 7 dias</span>
+          <span class="stat-num" id="st-semana"><span class="sk sk-num"></span></span><span class="stat-sub" id="st-semana-sub"></span>
+        </button></li>
+        <li><button type="button" class="stat" data-atalho="novos" aria-pressed="false">
+          <span class="stat-rotulo">Novos para você</span>
+          <span class="stat-num" id="st-novos"><span class="sk sk-num"></span></span><span class="stat-sub" id="st-novos-sub"></span>
+        </button></li>
+      </ul>
+    </section>
+
+    <div class="abas" role="tablist" aria-label="Seções">
+      <button type="button" role="tab" id="aba-doutorado" data-aba="doutorado" aria-controls="painel" aria-selected="true">
+        Doutorado <span class="aba-contagem" id="cont-doutorado"></span>
+      </button>
+      <button type="button" role="tab" id="aba-mestrado" data-aba="mestrado" aria-controls="painel" aria-selected="false" tabindex="-1">
+        Mestrado <span class="aba-contagem" id="cont-mestrado"></span>
+      </button>
+      <button type="button" role="tab" id="aba-especializacao" data-aba="especializacao" aria-controls="painel" aria-selected="false" tabindex="-1">
+        Pós/Especialização <span class="aba-contagem" id="cont-especializacao"></span>
+      </button>
+      <button type="button" role="tab" id="aba-vagas" data-aba="vagas" aria-controls="painel" aria-selected="false" tabindex="-1">
+        Vagas <span class="aba-contagem" id="cont-vagas"></span>
+      </button>
+    </div>
+
+    <section id="painel" role="tabpanel" aria-labelledby="aba-doutorado" tabindex="-1">
+      <form class="filtros" id="filtros" role="search" aria-label="Filtrar a lista" onsubmit="return false">
+        <div class="campo campo--busca">
+          <label for="f-busca" class="sr-only">Buscar</label>
+          <svg class="campo-icone" aria-hidden="true"><use href="#i-busca"/></svg>
+          <input type="search" id="f-busca" name="q" placeholder="Buscar por título, instituição ou detalhe" autocomplete="off" enterkeyhint="search">
+        </div>
+
+        <fieldset class="chips" id="f-status">
+          <legend class="sr-only">Situação</legend>
+          <label class="chip"><input type="radio" name="status" value="todos" checked><span>Todos</span></label>
+          <label class="chip"><input type="radio" name="status" value="aberto"><span>Abertos</span></label>
+          <label class="chip"><input type="radio" name="status" value="andamento"><span>Em andamento</span></label>
+          <label class="chip"><input type="radio" name="status" value="atualizacao"><span>Atualizações</span></label>
+          <label class="chip"><input type="radio" name="status" value="encerrado"><span>Encerrados</span></label>
+        </fieldset>
+
+        <button type="button" class="botao-filtros" id="mais-filtros" aria-expanded="false" aria-controls="filtros-extra">
+          Mais filtros <span class="aba-contagem" id="filtros-ativos"></span>
+        </button>
+
+        <div class="filtros-extra" id="filtros-extra">
+        <div class="filtros-grade">
+          <div class="campo" id="campo-inst">
+            <label for="f-inst">Instituição</label>
+            <select id="f-inst" name="inst"><option value="">Todas</option></select>
+          </div>
+          <div class="campo" id="campo-mod">
+            <label for="f-mod">Modalidade</label>
+            <select id="f-mod" name="mod">
+              <option value="">Todas</option>
+              <option value="ead">EaD / a distância</option>
+              <option value="presencial">Presencial</option>
+              <option value="hibrido">Semipresencial / híbrido</option>
+              <option value="nd">Não informada</option>
+            </select>
+          </div>
+          <div class="campo" id="campo-area">
+            <label for="f-area">Área</label>
+            <select id="f-area" name="area"><option value="">Todas</option></select>
+          </div>
+        </div>
+
+        <div class="toggles">
+          <label class="toggle"><input type="checkbox" name="novos" id="f-novos"><span>Só novidades</span></label>
+          <label class="toggle"><input type="checkbox" name="semana" id="f-semana"><span id="f-semana-rotulo">Vencem em até 7 dias</span></label>
+          <button type="button" class="link-botao" id="limpar" hidden>Limpar filtros</button>
+        </div>
+        </div>
+      </form>
+
+      <p class="contador" id="contador" role="status" aria-live="polite"></p>
+      <div id="lista" class="lista" aria-busy="true"></div>
+    </section>
+    <section class="sites" id="sites" aria-labelledby="sites-titulo" tabindex="-1">
+      <div class="sites-cabeca">
+        <div>
+          <h2 id="sites-titulo">Sites monitorados <span class="qtd" id="sites-qtd"></span></h2>
+          <p class="sites-sub" id="sites-sub">Páginas que a busca automática visita todos os dias.</p>
+        </div>
+        <button type="button" class="botao" id="abrir-adicionar">
+          <svg aria-hidden="true"><use href="#i-mais"/></svg>Adicionar site
+        </button>
+      </div>
+      <div id="sites-lista" class="sites-lista" aria-busy="true"></div>
+    </section>
+  </main>
+
+  <dialog class="dialogo" id="dialogo-site" aria-labelledby="dialogo-titulo">
+    <form method="dialog" class="dialogo-form" id="form-site" novalidate>
+      <div class="dialogo-cabeca">
+        <h2 id="dialogo-titulo">Adicionar site</h2>
+        <button type="button" class="botao-icone botao-fechar" id="fechar-dialogo" aria-label="Fechar">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="dialogo-texto">O site entra na lista da planilha e passa a ser visitado na próxima busca automática.</p>
+      <div class="aviso" id="aviso-script" hidden>
+        <strong>Formulário ainda não ligado.</strong> Publique o Apps Script e cole o endereço em <code>scriptUrl</code>, no <code>config.js</code> (passo a passo no README).
+      </div>
+      <div class="campo">
+        <label for="site-nome">Nome</label>
+        <input id="site-nome" name="nome" type="text" required maxlength="80" autocomplete="off" placeholder="Ex.: IFCE, UFPE, Fiocruz">
+      </div>
+      <div class="campo">
+        <label for="site-url">Endereço da página</label>
+        <input id="site-url" name="url" type="url" required maxlength="300" inputmode="url" autocomplete="off" placeholder="https://… (página onde saem os editais)" aria-describedby="site-url-dica">
+        <p class="campo-dica" id="site-url-dica">Use a página que lista os editais ou as vagas, não a página inicial.</p>
+      </div>
+      <fieldset class="campo">
+        <legend>Tipo</legend>
+        <div class="chips chips--form">
+          <label class="chip"><input type="radio" name="tipo" value="pos" checked><span>Pós-graduação</span></label>
+          <label class="chip"><input type="radio" name="tipo" value="vagas"><span>Vagas e seleções</span></label>
+        </div>
+      </fieldset>
+      <div class="campo">
+        <label for="site-obs">Observação <span class="opcional">(opcional)</span></label>
+        <input id="site-obs" name="obs" type="text" maxlength="300" autocomplete="off" placeholder="Ex.: só mestrado em computação">
+      </div>
+      <div class="armadilha" aria-hidden="true">
+        <label for="site-web">Não preencha</label>
+        <input id="site-web" name="site_web" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <p class="form-erro" id="form-erro" role="alert"></p>
+      <div class="dialogo-acoes">
+        <button type="button" class="botao botao--secundario" id="cancelar-dialogo">Cancelar</button>
+        <button type="submit" class="botao" id="enviar-site">Adicionar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="rodape">
+    <div class="wrap">
+      <p><strong>janelAI</strong>: dados das planilhas de monitoramento, atualizadas todos os dias por uma busca automática com IA. Confira sempre o edital oficial antes de se inscrever.</p>
+      <a class="credito" href="https://wesleymsqt.github.io/my-portfolio/" target="_blank" rel="noopener">Designed &amp; developed by <svg class="credito-logo" viewBox="3 -52 160 55" role="img" aria-label="wm"><path fill="currentColor" d="M18.6 0.9 17.7 0.1Q16.7 -10.7 15.7 -20Q14.6 -29.3 13.5 -38Q13.3 -40.1 12.7 -40.8Q12 -41.5 11 -41.5Q10 -41.5 8.7 -40.7Q7.4 -39.8 6 -38.4L4.8 -39.6Q8.3 -44.6 11.7 -47.1Q15 -49.6 18.4 -49.6Q22.2 -49.6 24.1 -47.5Q25.9 -45.4 26.2 -40.8Q26.8 -34.4 27.4 -26.5Q27.9 -18.7 28.3 -11Q32.9 -19.4 37.5 -28.6Q42.1 -37.9 46.9 -47.6H53Q53.4 -44.7 53.9 -39.8Q54.4 -34.9 54.9 -29.2Q55.3 -23.5 55.8 -18.1Q56.3 -12.6 56.7 -8.6Q60.2 -13.1 63 -16.8Q65.7 -20.5 68.5 -25.1Q70.1 -27.7 70.6 -30.3Q71.1 -32.9 70.1 -35.4L68.4 -39.8Q66.9 -43.9 68.8 -46.9Q70.6 -49.9 73.9 -49.9Q77.1 -49.9 78.7 -47.9Q80.2 -45.8 80.2 -42.6Q80.2 -40.3 79.2 -37.7Q78.1 -35 75.4 -30.2Q71.6 -23.5 65.6 -15.6Q59.6 -7.7 52.1 0.2L46.2 0.9L45.3 0.1Q44.5 -7.7 43.8 -15.1Q43 -22.5 41.9 -31.4Q38.2 -23.6 33.8 -15.2Q29.3 -6.9 24.9 0.2ZM87.6 0 75.4 0.7 74.6 0 82.3 -36.8Q83.2 -40.8 79.5 -42.3L77.7 -43.2L77.9 -44.2L96.5 -49.7L97.4 -48.8L95.3 -38Q100.4 -43.3 105.7 -46.5Q111 -49.6 115.6 -49.6Q118.8 -49.6 120.9 -47.7Q123 -45.7 123 -41.6Q123 -40.7 122.9 -39.8Q122.8 -38.9 122.7 -37.9Q127.7 -43.3 132.8 -46.5Q138 -49.6 142.7 -49.6Q145.9 -49.6 147.9 -47.7Q150 -45.7 150 -41.6Q150 -39.5 149.6 -37.2Q149.2 -35 148.6 -32.6L143.4 -11.2Q143 -9.6 142.7 -8.5Q142.4 -7.4 142.4 -6.6Q142.4 -4.5 144.1 -4.5Q145.6 -4.5 147.5 -5.8Q149.3 -7 151.5 -9.2L152.5 -8.2Q151.1 -6 148.8 -3.8Q146.5 -1.5 143.4 0Q140.4 1.5 136.6 1.5Q133.3 1.5 131.5 -0.1Q129.7 -1.6 129.7 -4.4Q129.7 -6.5 130.2 -8.8Q130.7 -11 131.4 -13.4L135.5 -30.3Q136.1 -32.9 136.6 -35.1Q137 -37.3 137 -38.7Q137 -42.2 133.8 -42.2Q129.2 -42.2 122.2 -35.3Q122.1 -35.1 122 -34.9Q122 -34.6 122 -34.3L119.2 -21.3Q118.1 -16 117.1 -10.7Q116.1 -5.4 115 0L102.9 0.7L102.1 0L108.8 -31.7Q109.2 -33.7 109.5 -35.5Q109.8 -37.2 109.8 -38.5Q109.8 -41.8 106.8 -41.8Q101.7 -41.8 94.8 -35.3L91.7 -21.3Q90.6 -16 89.6 -10.7Q88.6 -5.4 87.6 0Z"/><circle cx="152" cy="-5.5" r="7" fill="#ffb36b"/></svg></a>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
