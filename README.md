@@ -244,6 +244,19 @@ timeout) with the same button. The landing page reads the same cache.
 - **Sharing:** every card has a share button. On mobile it opens the system share sheet
   (WhatsApp, email…); on desktop it copies the link. The "Compartilhar" button at the top does the same with the dashboard address.
 
+## Marking items as seen
+
+- Every card has an eye button. Click it to mark the item as seen: the card fades out a little and gets a
+  "Visto em dd/mm" tag. Click again to unmark.
+- The **"Esconder os que já vi"** toggle (under the filters; on mobile, inside "Mais filtros") hides every
+  seen item in all tabs. The list counter says how many are hidden, and right after you mark one there is an
+  "Desfazer" (undo) button.
+- Marks are stored only in your browser (`localStorage`, key `janela:vistos`), so there is no server and nothing
+  is committed to the repo. They do not sync between devices or browsers and are lost if you clear the site data.
+  Use **Exportar vistos** / **Importar vistos** below the list to move them (a small JSON file; importing merges).
+- Items are identified by link + title + source site, so a mark survives the daily data updates as long as
+  those three stay the same.
+
 ## Logo
 
 - `favicon.svg` / `assets/logo/simbolo.svg`: symbol on a dark block, works on any background.

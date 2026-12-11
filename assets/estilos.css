@@ -217,6 +217,12 @@ code { font-size: .9em; background: var(--papel-3); padding: .1em .35em; border-
   transition: opacity .18s, transform .18s;
 }
 .toast.visivel { opacity: 1; transform: translate(-50%, 0); }
+.toast.com-acao { pointer-events: auto; padding-right: 8px; }
+.toast-acao {
+  min-height: 36px; padding: 0 12px; margin-left: 4px;
+  font: 600 .875rem var(--sans); color: var(--papel-2);
+  background: transparent; border: 1px solid currentColor; border-radius: 999px; cursor: pointer;
+}
 
 /* ---------- Aviso ---------- */
 
@@ -519,6 +525,39 @@ input[type="search"]:focus-visible, select:focus-visible { outline-offset: 0; bo
 }
 .botao-compartilhar:hover { background: var(--papel-3); }
 .botao-compartilhar svg { width: 18px; height: 18px; }
+
+/* Marcar como visto: botão-olho no rodapé do card, guardado no navegador */
+.botao-visto {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; flex: none; padding: 0;
+  color: var(--tinta); background: transparent; border: 1px solid var(--borda-controle); border-radius: 999px; cursor: pointer;
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+.botao-visto:hover { background: var(--papel-3); }
+.botao-visto svg { width: 19px; height: 19px; }
+.botao-visto[aria-pressed="true"] { background: var(--aberto); border-color: var(--aberto); color: var(--papel-2); }
+.botao-visto[aria-pressed="true"]:hover { background: color-mix(in srgb, var(--aberto) 85%, var(--papel)); }
+
+.tag--visto { gap: .25rem; background: transparent; color: var(--aberto); border: 1.5px solid currentColor; }
+.tag--visto svg { width: 13px; height: 13px; }
+
+/* Card já visto: fica apagado (sem sumir), volta ao normal no hover/foco */
+.card.is-visto { background: transparent; box-shadow: none; border-style: dashed; border-color: var(--regra-forte); }
+.card.is-visto > :not(.card-rodape), .card.is-visto .encontrado { opacity: .55; transition: opacity .15s; }
+.card.is-visto:hover > *, .card.is-visto:focus-within > *, .card.is-visto:hover .encontrado, .card.is-visto:focus-within .encontrado { opacity: 1; }
+.card.is-visto .card-titulo { color: var(--tinta-2); }
+.card.is-visto .prazo--urgente { background: var(--papel-3); color: var(--tinta-2); }
+.card.is-visto .prazo--urgente svg, .card.is-visto .prazo--urgente .falta { color: var(--tinta-2); }
+
+.cards > li.saindo { opacity: 0; transform: scale(.96); transition: opacity .2s, transform .2s; }
+
+.vistos-nota {
+  margin: 20px 0 0; padding-top: 12px; border-top: 1px dashed var(--regra);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px;
+  font-size: .8125rem; color: var(--tinta-2);
+}
+.vistos-nota #vistos-resumo { flex: 1 1 280px; }
+.vistos-nota .link-botao { margin-left: 0; font-size: .8125rem; }
 
 .botao {
   display: inline-flex; align-items: center; justify-content: center; gap: .45rem;

@@ -45,6 +45,8 @@
     <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-globo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.6 5.4 3.6 8.5s-1.1 5.9-3.6 8.5c-2.5-2.6-3.6-5.4-3.6-8.5s1.1-5.9 3.6-8.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-visto" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-feito" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-vazio" viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 17h34M15 25h18M15 31h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   </svg>
 
@@ -184,6 +186,7 @@
         <div class="toggles">
           <label class="toggle"><input type="checkbox" name="novos" id="f-novos"><span>Só novidades</span></label>
           <label class="toggle"><input type="checkbox" name="semana" id="f-semana"><span id="f-semana-rotulo">Vencem em até 7 dias</span></label>
+          <label class="toggle"><input type="checkbox" name="ocultarVistos" id="f-ocultar-vistos"><span>Esconder os que já vi</span></label>
           <button type="button" class="link-botao" id="limpar" hidden>Limpar filtros</button>
         </div>
         </div>
@@ -191,6 +194,12 @@
 
       <p class="contador" id="contador" role="status" aria-live="polite"></p>
       <div id="lista" class="lista" aria-busy="true"></div>
+      <p class="vistos-nota" id="vistos-nota">
+        <span id="vistos-resumo">Marque com o olho os editais que você já viu. A marcação fica salva só neste navegador.</span>
+        <button type="button" class="link-botao" id="exportar-vistos">Exportar vistos</button>
+        <button type="button" class="link-botao" id="importar-vistos">Importar vistos</button>
+        <input type="file" id="arquivo-vistos" accept="application/json,.json" hidden>
+      </p>
     </section>
     <section class="sites" id="sites" aria-labelledby="sites-titulo" tabindex="-1">
       <div class="sites-cabeca">

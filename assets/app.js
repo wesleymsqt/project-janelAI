@@ -41,6 +41,38 @@ const armazem = {
   gravar(area, k, v) { try { window[area].setItem(k, v); } catch { /* modo privado */ } },
 };
 
+// ---------- vistos ----------
+// Itens que a pessoa marcou como "já vi". Ficam só neste navegador
+// (localStorage), no formato { idDoItem: 'AAAA-MM-DD' }. Sem servidor:
+// não sincroniza entre aparelhos; para isso existe exportar/importar.
+const K_VISTOS = 'janela:vistos';
+const K_OCULTAR_VISTOS = 'janela:ocultarVistos';
+const idValido = (k) => /^j[0-9a-z]{1,13}$/.test(k);
+function limparMapaVistos(o) {
+  const mapa = {};
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return mapa;
+  for (const [k, v] of Object.entries(o)) if (idValido(k)) mapa[k] = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : iso(new Date());
+  return mapa;
+}
+function lerVistos() {
+  try { return limparMapaVistos(JSON.parse(armazem.ler('localStorage', K_VISTOS) || '{}')); } catch { return {}; }
+}
+const vistos = {
+  mapa: lerVistos(),
+  ocultar: armazem.ler('localStorage', K_OCULTAR_VISTOS) === '1',
+  tem(id) { return Object.hasOwn(this.mapa, id); },
+  quando(id) { const d = new Date(`${this.mapa[id]}T00:00`); return isNaN(d) ? null : d; },
+  marcar(id, sim) {
+    if (sim) this.mapa[id] = iso(new Date());
+    else delete this.mapa[id];
+    armazem.gravar('localStorage', K_VISTOS, JSON.stringify(this.mapa));
+  },
+  mudarOcultar(sim) {
+    this.ocultar = sim;
+    armazem.gravar('localStorage', K_OCULTAR_VISTOS, sim ? '1' : '0');
+  },
+};
+
 // ---------- estado ----------
 const filtroPadrao = () => ({ q: '', status: 'todos', inst: '', mod: '', area: '', novos: false, semana: false });
 
@@ -239,6 +271,7 @@ function preencherFormulario() {
   el.mod.value = f.mod;
   el.novos.checked = f.novos;
   el.semana.checked = f.semana;
+  el.ocultarVistos.checked = vistos.ocultar;
   const pos = ehPos(estado.aba);
   $('#campo-mod').hidden = !pos;
   $('.filtros-grade').classList.toggle('tres', pos);
@@ -257,6 +290,8 @@ function lerFormulario() {
   f.area = el.area.value;
   f.novos = el.novos.checked;
   f.semana = el.semana.checked;
+  // "Esconder os que já vi" vale para todas as abas e fica salvo.
+  if (el.ocultarVistos.checked !== vistos.ocultar) vistos.mudarOcultar(el.ocultarVistos.checked);
 }
 
 const filtroAtivo = (f) => f.q.trim() || f.status !== 'todos' || f.inst || f.mod || f.area || f.novos || f.semana;
@@ -305,6 +340,18 @@ function aplicarFiltros(itens, f) {
   });
 }
 
+function filtrarComVistos(itens, f) {
+  const todos = aplicarFiltros(itens, f);
+  if (!vistos.ocultar) return { filtrados: todos, ocultos: 0 };
+  const filtrados = todos.filter((it) => !vistos.tem(it.id));
+  return { filtrados, ocultos: todos.length - filtrados.length };
+}
+
+function textoContador(n, total, ocultos) {
+  const base = n === total ? plural(total, 'item', 'itens') : `Mostrando ${n} de ${plural(total, 'item', 'itens')}`;
+  return ocultos ? `${base} · ${plural(ocultos, 'visto escondido', 'vistos escondidos')}` : base;
+}
+
 // ---------- cards ----------
 const SELO = {
   aberto: ['Aberto', 'aberto'],
@@ -347,15 +394,20 @@ function card(it) {
   const urgente = venceEmBreve(it, DIAS_URGENTE);
   const idTitulo = `t-${it.id}`;
   const tags = [];
-  if (ehNovo(it)) tags.push('<span class="tag tag--novo">Novo</span>');
+  const visto = vistos.tem(it.id);
+  if (visto) {
+    const quando = vistos.quando(it.id);
+    tags.push(`<span class="tag tag--visto">${icone('feito')}Visto${quando ? ` em ${fmtCurta.format(quando)}` : ''}</span>`);
+  } else if (ehNovo(it)) tags.push('<span class="tag tag--novo">Novo</span>');
   if (ehPos(estado.aba) && MODALIDADE[it.modalidade]) tags.push(`<span class="tag">${MODALIDADE[it.modalidade]}</span>`);
 
-  const botao = it.link
+  const marcarVisto = `<button type="button" class="botao-visto" data-visto="${it.id}" aria-pressed="${visto}" aria-label="Já vi: ${esc(it.titulo)}" title="${visto ? 'Você marcou como visto. Clique para desmarcar' : 'Marcar como visto'}">${icone(visto ? 'feito' : 'visto')}</button>`;
+  const botao = marcarVisto + (it.link
     ? `<button type="button" class="botao-compartilhar" data-compartilhar="${it.id}" aria-label="Compartilhar ou copiar link: ${esc(it.titulo)}" title="Compartilhar ou copiar link">${icone('compartilhar')}</button>` +
       `<a class="botao" href="${esc(it.link)}" target="_blank" rel="noopener noreferrer">Ver edital${icone('externo')}<span class="sr-only">: ${esc(it.titulo)} (abre em nova aba)</span></a>`
-    : '<span class="botao" aria-disabled="true">Sem link</span>';
+    : '<span class="botao" aria-disabled="true">Sem link</span>');
 
-  return `<li><article class="card${urgente ? ' is-urgente' : ''}${it.status === 'encerrado' ? ' is-encerrado' : ''}" aria-labelledby="${idTitulo}">
+  return `<li><article class="card${urgente ? ' is-urgente' : ''}${it.status === 'encerrado' ? ' is-encerrado' : ''}${visto ? ' is-visto' : ''}" aria-labelledby="${idTitulo}">
     <div class="card-topo"><span class="selo selo--${cls}">${icone(cls)}${rotulo}</span>${tags.join('')}</div>
     <h3 class="card-titulo" id="${idTitulo}">${esc(it.titulo)}</h3>
     <p class="card-inst">${esc(it.instituicao)}</p>
@@ -441,11 +493,18 @@ function renderPainel() {
     return;
   }
 
-  const filtrados = aplicarFiltros(itens, f);
-  const total = itens.length;
-  contador.textContent = filtrados.length === total
-    ? plural(total, 'item', 'itens')
-    : `Mostrando ${filtrados.length} de ${plural(total, 'item', 'itens')}`;
+  const { filtrados, ocultos } = filtrarComVistos(itens, f);
+  contador.textContent = textoContador(filtrados.length, itens.length, ocultos);
+
+  if (!filtrados.length && ocultos) {
+    lista.innerHTML = avisoCache + estadoHTML({
+      icone: 'visto',
+      titulo: 'Você já viu tudo por aqui',
+      texto: `${ocultos === 1 ? 'O único item desta lista está marcado' : `Os ${ocultos} itens desta lista estão marcados`} como visto e escondido.`,
+      acao: '<button type="button" class="botao botao--secundario" data-acao="mostrar-vistos">Mostrar os que já vi</button>',
+    });
+    return;
+  }
 
   if (!filtrados.length) {
     lista.innerHTML = avisoCache + estadoHTML({
@@ -493,6 +552,7 @@ function renderTudo() {
   renderResumo();
   renderPainel();
   renderSites();
+  renderVistosNota();
 }
 
 // ---------- sites monitorados ----------
@@ -682,12 +742,98 @@ function ligarFormularioSite() {
 
 // ---------- compartilhar ----------
 let timerToast;
-function avisar(texto, ok = true) {
+function avisar(texto, ok = true, acao = null) {
   const t = $('#toast');
   t.innerHTML = `${icone(ok ? 'ok' : 'alerta')}<span>${esc(texto)}</span>`;
+  t.classList.toggle('com-acao', !!acao);
+  if (acao) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'toast-acao', textContent: acao.rotulo });
+    b.addEventListener('click', () => { t.classList.remove('visivel', 'com-acao'); clearTimeout(timerToast); acao.fn(); });
+    t.append(b);
+  }
   t.classList.add('visivel');
   clearTimeout(timerToast);
-  timerToast = setTimeout(() => t.classList.remove('visivel'), 2600);
+  timerToast = setTimeout(() => t.classList.remove('visivel', 'com-acao'), acao ? 6000 : 2600);
+}
+
+// ---------- marcar como visto ----------
+const todosItens = () => FONTES.flatMap((f) => estado.fontes[f].itens);
+
+function focarVisto(id) { $(`[data-visto="${id}"]`, $('#lista'))?.focus(); }
+
+function alternarVisto(id, botao) {
+  const li = botao.closest('li');
+  const marcar = !vistos.tem(id);
+  vistos.marcar(id, marcar);
+  renderVistosNota();
+  if (marcar && vistos.ocultar) {
+    const desfazer = () => { vistos.marcar(id, false); renderPainel(); renderVistosNota(); focarVisto(id); };
+    esconderCard(li);
+    avisar('Marcado como visto e escondido', true, { rotulo: 'Desfazer', fn: desfazer });
+    return;
+  }
+  // Troca só este card: re-renderizar a lista inteira faria todos animarem de novo.
+  const it = itensDaAba(estado.aba).find((i) => i.id === id);
+  if (!it || !li) { renderPainel(); return; }
+  li.outerHTML = card(it);
+  focarVisto(id);
+}
+
+function esconderCard(li) {
+  const ul = li.parentElement;
+  const vizinho = li.nextElementSibling || li.previousElementSibling;
+  const tirar = () => {
+    li.remove();
+    if (!ul.children.length) { renderPainel(); $('#painel').focus(); return; }
+    const qtd = ul.closest('.grupo, .recolhido')?.querySelector('.qtd');
+    if (qtd) qtd.textContent = ul.children.length;
+    const { filtrados, ocultos } = filtrarComVistos(itensDaAba(estado.aba), estado.filtros[estado.aba]);
+    $('#contador').textContent = textoContador(filtrados.length, itensDaAba(estado.aba).length, ocultos);
+    vizinho?.querySelector('[data-visto]')?.focus();
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { tirar(); return; }
+  li.classList.add('saindo');
+  setTimeout(tirar, 220);
+}
+
+function renderVistosNota() {
+  const ids = new Set(todosItens().map((it) => it.id));
+  const n = Object.keys(vistos.mapa).filter((id) => ids.has(id)).length;
+  $('#vistos-resumo').textContent = n
+    ? `${plural(n, 'item marcado', 'itens marcados')} como visto. A marcação fica salva só neste navegador; para levar a outro aparelho, exporte e importe.`
+    : 'Marque com o olho os itens que você já viu. A marcação fica salva só neste navegador.';
+  $('#exportar-vistos').hidden = !Object.keys(vistos.mapa).length;
+}
+
+function exportarVistos() {
+  const dados = { app: 'janelAI', tipo: 'vistos', versao: 1, exportadoEm: new Date().toISOString(), vistos: vistos.mapa };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: `janelai-vistos-${iso(new Date())}.json` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  avisar('Arquivo de vistos baixado');
+}
+
+async function importarVistos(arquivo) {
+  let novos;
+  try {
+    const json = JSON.parse(await arquivo.text());
+    novos = limparMapaVistos(json?.vistos ?? json);
+  } catch { novos = {}; }
+  const ids = Object.keys(novos);
+  if (!ids.length) { avisar('Esse arquivo não tem vistos do janelAI', false); return; }
+  let somados = 0;
+  for (const id of ids) {
+    // Junta com o que já existe; se o item já estava marcado, fica a data mais antiga.
+    if (!vistos.tem(id)) somados++;
+    if (!vistos.tem(id) || novos[id] < vistos.mapa[id]) vistos.mapa[id] = novos[id];
+  }
+  armazem.gravar('localStorage', K_VISTOS, JSON.stringify(vistos.mapa));
+  renderPainel();
+  renderVistosNota();
+  avisar(somados ? `${plural(somados, 'visto importado', 'vistos importados')}` : 'Nada novo: esses itens já estavam marcados');
 }
 
 async function copiar(texto) {
@@ -765,13 +911,34 @@ function ligarEventos() {
   $('#lista').addEventListener('click', (e) => {
     const comp = e.target.closest('[data-compartilhar]');
     if (comp) { compartilharItem(comp.dataset.compartilhar); return; }
+    const visto = e.target.closest('[data-visto]');
+    if (visto) { alternarVisto(visto.dataset.visto, visto); return; }
     const b = e.target.closest('[data-acao]');
     if (!b) return;
     if (b.dataset.acao === 'limpar') limpar();
+    if (b.dataset.acao === 'mostrar-vistos') {
+      vistos.mudarOcultar(false);
+      preencherFormulario();
+      renderPainel();
+      $('#painel').focus();
+    }
     if (b.dataset.acao === 'tentar') {
       // Depois de tentar de novo, o foco volta ao painel (o botão some com o re-render).
       carregar(b.dataset.fonte).then(() => $('#painel').focus());
     }
+  });
+
+  $('#exportar-vistos').addEventListener('click', exportarVistos);
+  $('#importar-vistos').addEventListener('click', () => $('#arquivo-vistos').click());
+  $('#arquivo-vistos').addEventListener('change', (e) => {
+    const arq = e.target.files?.[0];
+    e.target.value = '';
+    if (arq) importarVistos(arq);
+  });
+  // Outra aba do painel marcou/desmarcou algo: acompanha.
+  window.addEventListener('storage', (e) => {
+    if (e.key === K_VISTOS) { vistos.mapa = lerVistos(); renderPainel(); renderVistosNota(); }
+    if (e.key === K_OCULTAR_VISTOS) { vistos.ocultar = e.newValue === '1'; preencherFormulario(); renderPainel(); }
   });
 
   $('#recarregar').addEventListener('click', carregarTudo);
