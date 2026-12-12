@@ -47,6 +47,10 @@
     <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
     <symbol id="i-visto" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
     <symbol id="i-feito" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-marcar" viewBox="0 0 24 24"><path d="M7 3.5h10a1 1 0 0 1 1 1v16l-6-4-6 4v-16a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-nao" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="m5.8 5.8 12.4 12.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-nota" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m14.5 7.5 3 3" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-limpar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-vazio" viewBox="0 0 48 48"><rect x="7" y="9" width="34" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 17h34M15 25h18M15 31h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   </svg>
 
@@ -138,6 +142,9 @@
       <button type="button" role="tab" id="aba-concursos" data-aba="concursos" aria-controls="painel" aria-selected="false" tabindex="-1">
         Concursos <span class="aba-contagem" id="cont-concursos"></span>
       </button>
+      <button type="button" role="tab" id="aba-inscricoes" data-aba="inscricoes" aria-controls="painel" aria-selected="false" tabindex="-1" class="aba-minhas">
+        <svg aria-hidden="true" focusable="false"><use href="#i-feito"/></svg>Minhas inscrições <span class="aba-contagem" id="cont-inscricoes"></span>
+      </button>
     </div>
 
     <section id="painel" role="tabpanel" aria-labelledby="aba-doutorado" tabindex="-1">
@@ -167,6 +174,17 @@
             <label for="f-inst">Instituição</label>
             <select id="f-inst" name="inst"><option value="">Todas</option></select>
           </div>
+          <div class="campo" id="campo-marca">
+            <label for="f-marca">Minha marcação</label>
+            <select id="f-marca" name="marca">
+              <option value="">Mostrar tudo</option>
+              <option value="sem-nao">Sem “não vou”</option>
+              <option value="pendentes">Só os que não marquei</option>
+              <option value="visto">Só “já vi”</option>
+              <option value="inscrito">Só “me inscrevi”</option>
+              <option value="nao">Só “não vou”</option>
+            </select>
+          </div>
           <div class="campo" id="campo-mod">
             <label for="f-mod">Modalidade</label>
             <select id="f-mod" name="mod">
@@ -186,7 +204,6 @@
         <div class="toggles">
           <label class="toggle"><input type="checkbox" name="novos" id="f-novos"><span>Só novidades</span></label>
           <label class="toggle"><input type="checkbox" name="semana" id="f-semana"><span id="f-semana-rotulo">Vencem em até 7 dias</span></label>
-          <label class="toggle"><input type="checkbox" name="ocultarVistos" id="f-ocultar-vistos"><span>Esconder os que já vi</span></label>
           <button type="button" class="link-botao" id="limpar" hidden>Limpar filtros</button>
         </div>
         </div>
@@ -194,13 +211,12 @@
 
       <p class="contador" id="contador" role="status" aria-live="polite"></p>
       <div id="lista" class="lista" aria-busy="true"></div>
-      <p class="vistos-nota" id="vistos-nota">
-        <span id="vistos-resumo">Marque com o olho os editais que você já viu. A marcação fica salva só neste navegador.</span>
-        <button type="button" class="link-botao" id="exportar-vistos">Exportar vistos</button>
-        <button type="button" class="link-botao" id="importar-vistos">Importar vistos</button>
-        <input type="file" id="arquivo-vistos" accept="application/json,.json" hidden>
-      </p>
-    </section>
+      <p class="marcas-nota" id="marcas-nota">
+        <span id="marcas-resumo">Use o marcador de cada card para separar o que você já viu, em que se inscreveu e o que não vai fazer. Fica salvo só neste navegador.</span>
+        <button type="button" class="link-botao" id="exportar-marcas">Exportar marcações</button>
+        <button type="button" class="link-botao" id="importar-marcas">Importar marcações</button>
+        <input type="file" id="arquivo-marcas" accept="application/json,.json" hidden>
+      </p>    </section>
     <section class="sites" id="sites" aria-labelledby="sites-titulo" tabindex="-1">
       <div class="sites-cabeca">
         <div>
@@ -256,6 +272,25 @@
     </form>
   </dialog>
 
+  <dialog class="dialogo" id="dialogo-nota" aria-labelledby="nota-titulo">
+    <form method="dialog" class="dialogo-form" id="form-nota">
+      <div class="dialogo-cabeca">
+        <h2 id="nota-titulo">Anotação</h2>
+        <button type="button" class="botao-icone botao-fechar" data-fechar-nota aria-label="Fechar">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p class="dialogo-texto" id="nota-item"></p>
+      <div class="campo">
+        <label for="nota-texto">Sua anotação <span class="opcional">(fica só neste navegador)</span></label>
+        <textarea id="nota-texto" name="nota" rows="4" maxlength="500" placeholder="Ex.: inscrição nº 12345, prova em 20/01, resultado sai em março"></textarea>
+      </div>
+      <div class="dialogo-acoes">
+        <button type="button" class="botao botao--secundario" data-fechar-nota>Cancelar</button>
+        <button type="submit" class="botao">Salvar</button>
+      </div>
+    </form>
+  </dialog>
   <footer class="rodape">
     <div class="wrap">
       <p><strong>janelAI</strong>: dados de monitoramento atualizados todos os dias por uma busca automática com IA. Confira sempre o edital oficial antes de se inscrever.</p>
